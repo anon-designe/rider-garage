@@ -9,6 +9,7 @@ import { useDeliveryCategories, useGarages } from "@/contexts/control-panel-cont
 import { useAuth } from "@/contexts/auth-context";
 import { DriverCard } from "./driver-card";
 import { DriverProfileModal } from "./driver-profile-modal";
+import { AthensMap } from "./athens-map";
 import type { Driver } from "@/types/driver";
 
 type FilterType = "all" | "active" | "with-bike" | "waiting";
@@ -113,6 +114,7 @@ export function DashboardSection() {
   const [query, setQuery] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [profileDriver, setProfileDriver] = useState<Driver | null>(null);
+  const handleOpenProfile = useCallback((driver: Driver) => setProfileDriver(driver), []);
 
   const filteredDrivers = useMemo(() => {
     let result = drivers;
@@ -518,6 +520,14 @@ export function DashboardSection() {
             <FilterCard icon={Bike} label="With Bike" value={stats.withBike} tone="brand" active={filter === "with-bike"} onClick={() => setFilter("with-bike")} />
             <FilterCard icon={Clock} label="Waiting" value={stats.waiting} tone="amber" active={filter === "waiting"} onClick={() => setFilter("waiting")} />
           </div>
+
+          {/* Live Athens GPS map */}
+          <AthensMap
+            drivers={filteredDrivers}
+            bikeMap={bikeMap}
+            activeDriverIds={activeDriverIds}
+            onOpenProfile={handleOpenProfile}
+          />
 
           {/* Search */}
           <div className="relative">

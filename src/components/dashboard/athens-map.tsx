@@ -1,0 +1,341 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import {
+  Crosshair,
+  LocateFixed,
+  Map as MapIcon,
+  MapPin,
+  Maximize2,
+  Minimize2,
+  Navigation,
+  Satellite,
+} from "lucide-react";
+import type { Driver } from "@/types/driver";
+import type { Bike } from "@/types/bike";
+import { ATHENS_CENTER, getGpsFreshness, resolveDriverLocation } from "@/lib/geo";
+
+const AthensLeafletMap = dynamic(() => import("./athens-leaflet-map"), {
+  ssr: false,
+  loading: () => (
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-100 via-brand-50/50 to-slate-100">
+      <span className="h-6 w-6 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
+      <span className="text-xs font-semibold text-slate-500">Loading Athens map…</span>
+    </div>
+  ),
+});
+
+export type LiveDriverMarker = {
+  id: string;
+  name: string;
+  appId: string;
+  phone: string;
+  bikePlate?: string;
+  lat: number;
+  lng: number;
+  accuracy?: number;
+  updatedAt?: number | string;
+  updatedLabel: string;
+  stale: boolean;
+  isOutside: boolean;
+};
+
+export type MapFocusRequest = {
+  id: string;
+  lat: number;
+  lng: number;
+  nonce: number;
+};
+
+type AthensMapProps = {
+  drivers: Driver[];
+  bikeMap: Record<string, Bike>;
+  activeDriverIds: Set<string>;
+  onOpenProfile?: (driver: Driver) => void;
+};
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  return parts
+    .slice(0, 2)
+    .map((part) => part[0] ?? "")
+    .join("")
+    .toUpperCase();
+}
+
+const headerButtonClass =
+  "focus-ring inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-surface-200 bg-white px-3 text-xs font-semibold text-slate-600 shadow-sm transition-all hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-surface-200 disabled:hover:bg-white disabled:hover:text-slate-600";
+
+export function AthensMap({ drivers, bikeMap, activeDriverIds, onOpenProfile }: AthensMapProps) {
+  const [now, setNow] = useState(() => Date.now());
+  const [expanded, setExpanded] = useState(false);
+  const [recenterNonce, setRecenterNonce] = useState(0);
+  const [fitNonce, setFitNonce] = useState(0);
+  const [focusRequest, setFocusRequest] = useState<MapFocusRequest | null>(null);
+  const focusCounter = useRef(0);
+
+  // Refresh relative GPS timestamps ("Live now", "3m ago", stale state).
+  useEffect(() => {
+    const interval = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  const markers = useMemo<LiveDriverMarker[]>(() => {
+    const result: LiveDriverMarker[] = [];
+    for (const driver of drivers) {
+      const location = resolveDriverLocation(driver);
+      if (!location) continue;
+      const freshness = getGpsFreshness(location.updatedAt, now);
+      result.push({
+        id: driver.id,
+        name: driver.name,
+        appId: driver.appId,
+        phone: driver.phone,
+        bikePlate: driver.bikeId ? bikeMap[driver.bikeId]?.plateNumber : undefined,
+        lat: location.lat,
+        lng: location.lng,
+        accuracy: location.accuracy,
+        updatedAt: location.updatedAt,
+        updatedLabel: freshness.label,
+        stale: freshness.stale,
+        isOutside: activeDriverIds.has(driver.id),
+      });
+    }
+    result.sort(
+      (a, b) =>
+        Number(b.isOutside) - Number(a.isOutside) ||
+        Number(a.stale) - Number(b.stale) ||
+        a.name.localeCompare(b.name),
+    );
+    return result;
+  }, [drivers, bikeMap, activeDriverIds, now]);
+
+  const driverById = useMemo(() => new Map(drivers.map((driver) => [driver.id, driver])), [drivers]);
+
+  const handleOpenProfile = useCallback(
+    (driverId: string) => {
+      const driver = driverById.get(driverId);
+      if (driver) onOpenProfile?.(driver);
+    },
+    [driverById, onOpenProfile],
+  );
+
+  const handleFocusMarker = (marker: LiveDriverMarker) => {
+    focusCounter.current += 1;
+    setFocusRequest({
+      id: marker.id,
+      lat: marker.lat,
+      lng: marker.lng,
+      nonce: focusCounter.current,
+    });
+  };
+
+  const trackedCount = markers.length;
+  const untrackedCount = Math.max(0, drivers.length - trackedCount);
+
+  return (
+    <section className="overflow-hidden rounded-2xl border border-surface-200 bg-white shadow-sm">
+      {/* Header */}
+      <div className="relative border-b border-surface-100 bg-gradient-to-r from-brand-50/80 via-white to-white px-4 py-3.5 sm:px-5">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-md shadow-brand-200">
+              <MapIcon className="h-5 w-5" strokeWidth={1.9} />
+              {trackedCount > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-white" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-sm font-bold text-surface-900 sm:text-base">Athens Live Map</h3>
+                {trackedCount > 0 ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 ring-1 ring-emerald-200">
+                    <span className="relative flex h-1.5 w-1.5">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                      <span className="relative inline-flex h-full w-full rounded-full bg-emerald-500" />
+                    </span>
+                    Live GPS
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 ring-1 ring-slate-200">
+                    <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+                    GPS Ready
+                  </span>
+                )}
+              </div>
+              <p className="mt-0.5 text-[11px] font-medium text-slate-500 sm:text-xs">
+                Athens, Attica · OpenStreetMap ·{" "}
+                {trackedCount > 0
+                  ? `${trackedCount} of ${drivers.length} driver${drivers.length === 1 ? "" : "s"} on the map`
+                  : "Waiting for driver GPS coordinates"}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setFitNonce((value) => value + 1)}
+              disabled={trackedCount === 0}
+              className={headerButtonClass}
+              title="Fit all GPS drivers in view"
+            >
+              <LocateFixed className="h-3.5 w-3.5" />
+              <span>Fit Fleet</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setRecenterNonce((value) => value + 1)}
+              className={headerButtonClass}
+              title="Recenter map on Athens"
+            >
+              <Crosshair className="h-3.5 w-3.5" />
+              <span>Athens</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setExpanded((value) => !value)}
+              className={headerButtonClass}
+              title={expanded ? "Collapse map" : "Expand map"}
+              aria-pressed={expanded}
+            >
+              {expanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+              <span>{expanded ? "Collapse" : "Expand"}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Map + GPS side panel */}
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="min-w-0">
+          <div
+            className={`rg-map relative w-full overflow-hidden bg-slate-100 ${
+              expanded ? "h-[460px] sm:h-[560px]" : "h-[320px] sm:h-[380px]"
+            }`}
+          >
+            <AthensLeafletMap
+              markers={markers}
+              expanded={expanded}
+              focusRequest={focusRequest}
+              recenterNonce={recenterNonce}
+              fitNonce={fitNonce}
+              onOpenProfile={handleOpenProfile}
+            />
+
+            {/* Location chip */}
+            <div className="pointer-events-none absolute left-3 top-3 z-[1000] rounded-xl border border-white/70 bg-white/90 px-3 py-2 shadow-sm backdrop-blur-md">
+              <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-surface-900">
+                <MapPin className="h-3.5 w-3.5 text-brand-600" />
+                Athens, Greece
+              </div>
+              <p className="mt-0.5 text-[10px] font-medium text-slate-500">
+                Attica · {ATHENS_CENTER.lat.toFixed(4)}° N, {ATHENS_CENTER.lng.toFixed(4)}° E
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <aside className="flex max-h-[250px] min-h-0 flex-col border-t border-surface-100 bg-white lg:max-h-none lg:border-l lg:border-t-0">
+          <div className="flex items-center justify-between border-b border-surface-100 px-4 py-3">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <Satellite className="h-3.5 w-3.5 text-brand-500" />
+              GPS Fleet
+            </span>
+            <span className="rounded-full bg-surface-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 ring-1 ring-surface-200">
+              {trackedCount} / {drivers.length}
+            </span>
+          </div>
+
+          {trackedCount === 0 ? (
+            <div className="flex flex-1 flex-col items-center justify-center px-5 py-8 text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-50 text-slate-300 ring-1 ring-slate-200">
+                <Satellite className="h-6 w-6" />
+              </div>
+              <p className="mt-3 text-xs font-bold text-slate-600">Waiting for GPS signal</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                Driver locations appear here automatically as soon as the driver app starts
+                sending GPS coordinates.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto p-2">
+                {markers.map((marker) => {
+                  const tone = marker.stale ? "stale" : marker.isOutside ? "active" : "inside";
+                  const avatarClass =
+                    tone === "active"
+                      ? "from-emerald-400 to-emerald-600"
+                      : tone === "stale"
+                        ? "from-amber-400 to-amber-600"
+                        : "from-brand-400 to-brand-600";
+                  const dotClass =
+                    tone === "active"
+                      ? "bg-emerald-500"
+                      : tone === "stale"
+                        ? "bg-amber-500"
+                        : "bg-brand-500";
+                  return (
+                    <button
+                      key={marker.id}
+                      type="button"
+                      onClick={() => handleFocusMarker(marker)}
+                      title={`Show ${marker.name} on the map`}
+                      className="focus-ring group flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-brand-50/70"
+                    >
+                      <span
+                        className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br ${avatarClass} text-[10px] font-bold text-white shadow-sm`}
+                      >
+                        {getInitials(marker.name)}
+                        <span
+                          className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white ${dotClass}`}
+                        />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-xs font-bold text-surface-900">
+                          {marker.name}
+                        </span>
+                        <span className="mt-0.5 flex items-center gap-1.5 truncate text-[10px] font-medium text-slate-500">
+                          <span className={marker.stale ? "text-amber-600" : "text-emerald-600"}>
+                            {marker.updatedLabel}
+                          </span>
+                          <span className="text-slate-300">·</span>
+                          <span className="truncate">
+                            {marker.bikePlate ?? marker.appId ?? "No bike"}
+                          </span>
+                        </span>
+                      </span>
+                      <Navigation className="h-3.5 w-3.5 shrink-0 text-slate-300 transition-colors group-hover:text-brand-500" />
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="border-t border-surface-100 bg-slate-50/70 px-4 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[10px] font-medium text-slate-500">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> On shift
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-1.5 w-1.5 rounded-full bg-brand-500" /> In garage
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" /> Stale
+                  </span>
+                </div>
+              </div>
+
+              {untrackedCount > 0 && (
+                <div className="border-t border-surface-100 px-4 py-2 text-[10px] font-medium text-slate-400">
+                  {untrackedCount} driver{untrackedCount === 1 ? "" : "s"} without GPS signal
+                </div>
+              )}
+            </>
+          )}
+        </aside>
+      </div>
+    </section>
+  );
+}
