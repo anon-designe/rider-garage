@@ -9,7 +9,7 @@ import kotlinx.coroutines.CancellationException as CoroutineCancellationExceptio
 import retrofit2.Response
 import java.io.IOException
 
-enum class ApiOperation { LOGIN, PAIR, REFRESH, START_SESSION, LOCATION, END_SESSION, HISTORY }
+enum class ApiOperation { LOGIN, PAIR, AUTO_LINK, REFRESH, START_SESSION, LOCATION, END_SESSION, HISTORY }
 
 object ApiErrorMapper {
 

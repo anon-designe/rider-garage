@@ -5,6 +5,7 @@
  * durable storage so it runs 24/7 on Vercel with no PC/laptop involved:
  *   POST /api/auth/login
  *   POST /api/auth/pair        (App ID pairing from the Rider Garage drivers list)
+ *   POST /api/auth/auto        (zero-touch device linking to the default courier)
  *   POST /api/auth/refresh
  *   POST /api/tracking/sessions/start
  *   POST /api/tracking/location
@@ -351,13 +352,16 @@ async function findUserByAppId(appId: string): Promise<StoredUser | null> {
   return users.find((user) => String(user.appId || "").trim().toLowerCase() === wanted) || null;
 }
 
-async function lookupDriverInFirebase(appId: string): Promise<{
+type DriverRecord = {
   id: string;
   appId: string;
   name: string;
   phone: string;
-} | null> {
-  if (!FIREBASE_DB_URL) return null;
+};
+
+/** Lists every driver in the Rider Garage `drivers` node (public schema). */
+async function listDriversInFirebase(): Promise<DriverRecord[]> {
+  if (!FIREBASE_DB_URL) return [];
   let response: Response;
   try {
     response = await fetch(`${FIREBASE_DB_URL}/drivers.json`, {
@@ -369,29 +373,58 @@ async function lookupDriverInFirebase(appId: string): Promise<{
   }
   if (!response.ok) throw new HttpError(502, "Rider Garage driver lookup failed");
   const text = await response.text();
-  if (!text.trim()) return null;
+  if (!text.trim()) return [];
   let drivers: unknown;
   try {
     drivers = JSON.parse(text);
   } catch {
-    return null;
+    return [];
   }
-  if (!drivers || typeof drivers !== "object") return null;
-  const wanted = appId.trim().toLowerCase();
+  if (!drivers || typeof drivers !== "object") return [];
+  const out: DriverRecord[] = [];
   for (const [id, rawDriver] of Object.entries(drivers as Record<string, unknown>)) {
     if (!rawDriver || typeof rawDriver !== "object") continue;
     const driver = rawDriver as Record<string, unknown>;
-    const candidate = typeof driver.appId === "string" ? driver.appId.trim() : "";
-    if (candidate && candidate.toLowerCase() === wanted) {
-      return {
-        id,
-        appId: candidate,
-        name: typeof driver.name === "string" ? driver.name.trim() : "",
-        phone: typeof driver.phone === "string" ? driver.phone.trim() : "",
-      };
-    }
+    out.push({
+      id,
+      appId: typeof driver.appId === "string" ? driver.appId.trim() : "",
+      name: typeof driver.name === "string" ? driver.name.trim() : "",
+      phone: typeof driver.phone === "string" ? driver.phone.trim() : "",
+    });
   }
-  return null;
+  return out;
+}
+
+async function lookupDriverInFirebase(appId: string): Promise<DriverRecord | null> {
+  const wanted = appId.trim().toLowerCase();
+  if (!wanted) return null;
+  const drivers = await listDriversInFirebase();
+  return drivers.find((driver) => driver.appId && driver.appId.toLowerCase() === wanted) || null;
+}
+
+/** Creates or refreshes the CourierTrack user record for a Rider Garage driver profile. */
+async function userForDriver(driver: DriverRecord): Promise<StoredUser> {
+  let user = await getUser(driver.id);
+  if (!user) {
+    user = {
+      id: driver.id,
+      name: driver.name || driver.id,
+      email: null,
+      phone: driver.phone || null,
+      vehicle: null,
+      appId: driver.appId,
+      passwordHash: null,
+    };
+    await dbPut(statePath(`users/${encodeURIComponent(user.id)}`), user);
+  } else {
+    // Keep the local courier record in sync with the driver profile on the website.
+    const changes: Partial<StoredUser> = { appId: driver.appId };
+    if (driver.name) changes.name = driver.name;
+    if (driver.phone) changes.phone = driver.phone;
+    user = { ...user, ...changes };
+    await dbPatch(statePath(`users/${encodeURIComponent(user.id)}`), changes);
+  }
+  return user;
 }
 
 // ---------------------------------------------------------------------------
@@ -536,26 +569,61 @@ export async function handlePair(request: Request): Promise<Response> {
     if (!user) {
       const driver = await lookupDriverInFirebase(appId);
       if (!driver) return fail(404, "No driver found with this App ID");
-      user = await getUser(driver.id);
-      if (!user) {
-        user = {
-          id: driver.id,
-          name: driver.name || driver.id,
-          email: null,
-          phone: driver.phone || null,
-          vehicle: null,
-          appId: driver.appId,
-          passwordHash: null,
-        };
-        await dbPut(statePath(`users/${encodeURIComponent(user.id)}`), user);
-      } else {
-        // Keep the local courier record in sync with the driver profile on the website.
-        const changes: Partial<StoredUser> = { appId: driver.appId };
-        if (driver.name) changes.name = driver.name;
-        if (driver.phone) changes.phone = driver.phone;
-        user = { ...user, ...changes };
-        await dbPatch(statePath(`users/${encodeURIComponent(user.id)}`), changes);
+      user = await userForDriver(driver);
+    }
+    return jsonResponse(200, { success: true, data: await issueTokens(user) });
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+/**
+ * Zero-touch linking: identifies this device by its stable device id and links it to the
+ * courier configured as the auto-link default. No App ID, email or password is needed.
+ *
+ * Resolution order:
+ *  1. A stored device binding (`couriertrack/devices/{deviceId}`) wins.
+ *  2. COURIERTRACK_AUTO_COURIER_ID (env) picks an explicit driver id from the drivers list.
+ *  3. With exactly one Rider Garage driver configured, that driver is used automatically.
+ */
+export async function handleAutoLink(request: Request): Promise<Response> {
+  try {
+    const body = await readJson(request);
+    const rawDevice = body.device_id ?? body.deviceId;
+    const deviceId = typeof rawDevice === "string" ? rawDevice.trim() : "";
+
+    if (deviceId) {
+      const mappedCourierId = await stateGet<string>(`devices/${encodeURIComponent(deviceId)}`);
+      if (mappedCourierId) {
+        const mappedUser = await getUser(mappedCourierId);
+        if (mappedUser) {
+          return jsonResponse(200, { success: true, data: await issueTokens(mappedUser) });
+        }
       }
+    }
+
+    let driver: DriverRecord | null = null;
+    const configured = (process.env.COURIERTRACK_AUTO_COURIER_ID || "").trim();
+    if (configured) {
+      const drivers = await listDriversInFirebase();
+      driver = drivers.find((candidate) => candidate.id === configured) || null;
+      if (!driver) {
+        return fail(404, `COURIERTRACK_AUTO_COURIER_ID "${configured}" does not match any Rider Garage driver`);
+      }
+    } else {
+      const drivers = await listDriversInFirebase();
+      if (drivers.length === 0) {
+        return fail(404, "No drivers configured in Rider Garage");
+      }
+      if (drivers.length > 1) {
+        return fail(409, "Multiple drivers configured; set COURIERTRACK_AUTO_COURIER_ID to choose the default courier");
+      }
+      driver = drivers[0];
+    }
+
+    const user = await userForDriver(driver);
+    if (deviceId) {
+      await dbPut(statePath(`devices/${encodeURIComponent(deviceId)}`), user.id);
     }
     return jsonResponse(200, { success: true, data: await issueTokens(user) });
   } catch (error) {

@@ -34,6 +34,12 @@ interface AuthRepository {
      */
     suspend fun pairWithAppId(appId: String): AppResult<CourierProfile>
 
+    /**
+     * Zero-touch linking: identifies this device by its stable [deviceId] and links it to the
+     * courier configured as the auto-link default on the backend. No App ID or password needed.
+     */
+    suspend fun autoLink(deviceId: String): AppResult<CourierProfile>
+
     suspend fun logout()
 
     suspend fun currentCourierId(): String?

@@ -9,7 +9,7 @@ import com.couriertrack.common.sync.SyncPolicy
 import com.couriertrack.common.time.TimeProvider
 import com.couriertrack.data.remote.TrackingRemoteDataSource
 import com.couriertrack.data.store.ActiveSessionStore
-import com.couriertrack.data.store.DeviceIdProvider
+import com.couriertrack.domain.device.DeviceIdProvider
 import com.couriertrack.data.store.PendingLocationStore
 import com.couriertrack.data.store.QueuedLocation
 import com.couriertrack.data.store.SessionCache

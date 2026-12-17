@@ -24,6 +24,11 @@ data class PairRequestDto(
     @SerializedName("device_id") val deviceId: String? = null,
 )
 
+/** Zero-touch linking: the device identifies itself with its stable device id (no App ID/password). */
+data class AutoLinkRequestDto(
+    @SerializedName("device_id") val deviceId: String,
+)
+
 data class CourierDto(
     @SerializedName(value = "id", alternate = ["courier_id", "courierId"]) val id: String? = null,
     @SerializedName("name") val name: String? = null,

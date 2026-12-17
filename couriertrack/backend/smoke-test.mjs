@@ -193,6 +193,35 @@ async function run() {
     assert.equal(gone.status, 404);
   });
 
+  await check("zero-touch auto link binds a device to the default courier without any App ID", async () => {
+    // Restore the mock driver so the auto-link default resolves to it.
+    fakeDriverDb["DRV-777"] = { name: "Younis Test", appId: "9874562", phone: "6900000001", bikeId: "BK-001" };
+
+    // With exactly one driver configured, auto link needs no App ID at all.
+    const linked = await api("POST", "/api/auth/auto", { body: { device_id: "dev-auto-1" } });
+    assert.equal(linked.status, 200);
+    assert.equal(linked.json.success, true);
+    assert.equal(linked.json.data.courier.id, "DRV-777");
+    assert.ok(linked.json.data.access_token);
+    assert.ok(linked.json.data.refresh_token);
+
+    // The issued token works for tracking endpoints.
+    const history = await api("GET", "/api/tracking/sessions?page=1&page_size=20", {
+      token: linked.json.data.access_token,
+    });
+    assert.equal(history.status, 200);
+
+    // Same device relinks via the stored device mapping (works even if the driver list changed).
+    delete fakeDriverDb["DRV-777"];
+    const again = await api("POST", "/api/auth/auto", { body: { device_id: "dev-auto-1" } });
+    assert.equal(again.status, 200);
+    assert.equal(again.json.data.courier.id, "DRV-777");
+
+    // An unknown device with no drivers configured is rejected clearly.
+    const unknown = await api("POST", "/api/auth/auto", { body: { device_id: "dev-auto-2" } });
+    assert.equal(unknown.status, 404);
+  });
+
   await check("refresh rotates tokens and rejects the old refresh token", async () => {
     const refreshed = await api("POST", "/api/auth/refresh", { body: { refresh_token: refreshToken } });
     assert.equal(refreshed.status, 200);

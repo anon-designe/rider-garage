@@ -9,7 +9,7 @@ import com.couriertrack.data.remote.RemoteSessionPage
 import com.couriertrack.data.remote.RemoteStartSessionInfo
 import com.couriertrack.data.remote.TrackingRemoteDataSource
 import com.couriertrack.data.store.ActiveSessionStore
-import com.couriertrack.data.store.DeviceIdProvider
+import com.couriertrack.domain.device.DeviceIdProvider
 import com.couriertrack.data.store.PendingLocationStore
 import com.couriertrack.data.store.QueuedLocation
 import com.couriertrack.data.store.SessionCache
@@ -237,6 +237,8 @@ class TrackingRepositoryImplTest {
         override suspend fun login(identifier: String, password: String, rememberMe: Boolean): AppResult<CourierProfile> =
             AppResult.Failure(AppError(ErrorCode.UNKNOWN))
         override suspend fun pairWithAppId(appId: String): AppResult<CourierProfile> =
+            AppResult.Failure(AppError(ErrorCode.UNKNOWN))
+        override suspend fun autoLink(deviceId: String): AppResult<CourierProfile> =
             AppResult.Failure(AppError(ErrorCode.UNKNOWN))
         override suspend fun logout() = Unit
         override suspend fun currentCourierId(): String? = courierId

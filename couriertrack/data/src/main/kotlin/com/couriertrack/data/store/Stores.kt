@@ -179,7 +179,3 @@ class RoomSessionCache @Inject constructor(
         courierId = courierId,
     )
 }
-
-interface DeviceIdProvider {
-    suspend fun deviceId(): String
-}

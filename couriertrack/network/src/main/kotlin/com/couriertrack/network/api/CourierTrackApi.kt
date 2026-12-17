@@ -1,5 +1,6 @@
 package com.couriertrack.network.api
 
+import com.couriertrack.network.dto.AutoLinkRequestDto
 import com.couriertrack.network.dto.EndSessionRequestDto
 import com.couriertrack.network.dto.LocationRequestDto
 import com.couriertrack.network.dto.LoginRequestDto
@@ -29,6 +30,10 @@ interface CourierTrackApi {
     /** PROVISIONAL: links the device to the Rider Garage driver matching this App ID. */
     @POST("api/auth/pair")
     suspend fun pair(@Body body: PairRequestDto): Response<LoginResponseDto>
+
+    /** Zero-touch: links this device to the courier configured as the auto-link default. */
+    @POST("api/auth/auto")
+    suspend fun autoLink(@Body body: AutoLinkRequestDto): Response<LoginResponseDto>
 
     @POST("api/auth/refresh")
     suspend fun refresh(@Body body: RefreshRequestDto): Response<LoginResponseDto>

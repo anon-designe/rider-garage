@@ -89,6 +89,7 @@ function createInitialDb() {
     })),
     refreshTokens: {},
     sessions: [],
+    deviceLinks: {},
   };
 }
 
@@ -109,6 +110,7 @@ function loadDb() {
   }
   db.refreshTokens ||= {};
   db.sessions ||= [];
+  db.deviceLinks ||= {};
   if (db.users.length === 0) {
     db.users = createInitialDb().users;
   }
@@ -328,8 +330,8 @@ function findUserByAppId(appId) {
  * Finds the Rider Garage driver whose profile carries the given Wolt/eFood App ID.
  * Reads the public `drivers` node from Firebase RTDB (same schema the web dashboard uses).
  */
-async function lookupDriverInFirebase(appId) {
-  if (!FIREBASE_DB_URL) return null;
+async function listDriversInFirebase() {
+  if (!FIREBASE_DB_URL) return [];
   let response;
   try {
     response = await fetch(`${FIREBASE_DB_URL}/drivers.json`, {
@@ -343,23 +345,27 @@ async function lookupDriverInFirebase(appId) {
   try {
     drivers = await response.json();
   } catch {
-    return null;
+    return [];
   }
-  if (!drivers || typeof drivers !== "object") return null;
-  const wanted = String(appId).trim().toLowerCase();
+  if (!drivers || typeof drivers !== "object") return [];
+  const out = [];
   for (const [id, driver] of Object.entries(drivers)) {
     if (!driver || typeof driver !== "object") continue;
-    const candidate = String(driver.appId ?? "").trim();
-    if (candidate && candidate.toLowerCase() === wanted) {
-      return {
-        id,
-        appId: candidate,
-        name: typeof driver.name === "string" ? driver.name.trim() : "",
-        phone: typeof driver.phone === "string" ? driver.phone.trim() : "",
-      };
-    }
+    out.push({
+      id,
+      appId: typeof driver.appId === "string" ? driver.appId.trim() : "",
+      name: typeof driver.name === "string" ? driver.name.trim() : "",
+      phone: typeof driver.phone === "string" ? driver.phone.trim() : "",
+    });
   }
-  return null;
+  return out;
+}
+
+async function lookupDriverInFirebase(appId) {
+  const wanted = String(appId || "").trim().toLowerCase();
+  if (!wanted) return null;
+  const drivers = await listDriversInFirebase();
+  return drivers.find((driver) => driver.appId && driver.appId.toLowerCase() === wanted) || null;
 }
 
 // ---------------------------------------------------------------------------
@@ -510,6 +516,72 @@ async function handlePair(req, res) {
       if (driver.name) user.name = driver.name;
       if (driver.phone) user.phone = driver.phone;
     }
+    saveDb(db);
+  }
+  const refreshToken = issueRefreshToken(user);
+  saveDb(db);
+  sendJson(res, 200, tokenResponse(user, refreshToken));
+}
+
+/**
+ * Zero-touch linking: identifies this device by its stable device id and links it to the
+ * courier configured as the auto-link default. No App ID, email or password is needed.
+ */
+async function handleAutoLink(req, res) {
+  const body = await readJson(req);
+  const rawDevice = body.device_id ?? body.deviceId;
+  const deviceId = typeof rawDevice === "string" ? rawDevice.trim() : "";
+
+  if (deviceId && db.deviceLinks[deviceId]) {
+    const mapped = db.users.find((candidate) => candidate.id === db.deviceLinks[deviceId]);
+    if (mapped) {
+      const refreshToken = issueRefreshToken(mapped);
+      saveDb(db);
+      sendJson(res, 200, tokenResponse(mapped, refreshToken));
+      return;
+    }
+  }
+
+  let driver = null;
+  const configured = (process.env.COURIERTRACK_AUTO_COURIER_ID || "").trim();
+  if (configured) {
+    const drivers = await listDriversInFirebase();
+    driver = drivers.find((candidate) => candidate.id === configured) || null;
+    if (!driver) {
+      return fail(res, 404, `COURIERTRACK_AUTO_COURIER_ID "${configured}" does not match any Rider Garage driver`);
+    }
+  } else {
+    const drivers = await listDriversInFirebase();
+    if (drivers.length === 0) {
+      return fail(res, 404, "No drivers configured in Rider Garage");
+    }
+    if (drivers.length > 1) {
+      return fail(res, 409, "Multiple drivers configured; set COURIERTRACK_AUTO_COURIER_ID to choose the default courier");
+    }
+    driver = drivers[0];
+  }
+
+  let user = db.users.find((candidate) => candidate.id === driver.id) || null;
+  if (!user) {
+    user = {
+      id: driver.id,
+      name: driver.name || driver.id,
+      email: null,
+      phone: driver.phone || null,
+      vehicle: null,
+      appId: driver.appId,
+      passwordHash: null,
+    };
+    db.users.push(user);
+  } else {
+    user.appId = driver.appId;
+    if (driver.name) user.name = driver.name;
+    if (driver.phone) user.phone = driver.phone;
+  }
+  saveDb(db);
+
+  if (deviceId) {
+    db.deviceLinks[deviceId] = user.id;
     saveDb(db);
   }
   const refreshToken = issueRefreshToken(user);
@@ -779,6 +851,8 @@ const server = http.createServer(async (req, res) => {
       await handleLogin(req, res);
     } else if (method === "POST" && pathname === "/api/auth/pair") {
       await handlePair(req, res);
+    } else if (method === "POST" && pathname === "/api/auth/auto") {
+      await handleAutoLink(req, res);
     } else if (method === "POST" && pathname === "/api/auth/refresh") {
       await handleRefresh(req, res);
     } else if (method === "POST" && pathname === "/api/tracking/sessions/start") {

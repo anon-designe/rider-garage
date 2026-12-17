@@ -26,6 +26,7 @@ object AuthEndpoints {
     fun isAuthFlowPath(path: String): Boolean =
         path.contains("/api/auth/login") ||
             path.contains("/api/auth/pair") ||
+            path.contains("/api/auth/auto") ||
             path.contains("/api/auth/refresh")
 }
 

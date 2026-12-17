@@ -35,7 +35,7 @@ object ApiParsers {
         if (dto.success == false || root.success == false) {
             val code = when (operation) {
                 ApiOperation.LOGIN -> ErrorCode.INVALID_CREDENTIALS
-                ApiOperation.PAIR -> ErrorCode.VALIDATION
+                ApiOperation.PAIR, ApiOperation.AUTO_LINK -> ErrorCode.VALIDATION
                 else -> ErrorCode.TOKEN_EXPIRED
             }
             return failure(code, root.message ?: dto.message ?: "Request was rejected")

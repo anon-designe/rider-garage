@@ -36,13 +36,16 @@ existing Firebase Realtime Database. Nothing needs to run on a courier's or mana
 
 No environment variables are required for the default Rider Garage Firebase project. Optional
 overrides: `COURIERTRACK_FIREBASE_DB_URL` (or `FIREBASE_DB_URL`), `FIREBASE_DB_SECRET`,
-`FIREBASE_MIRROR=0`, `ACCESS_TOKEN_TTL_SECONDS`, `REFRESH_TOKEN_TTL_DAYS`.
+`FIREBASE_MIRROR=0`, `ACCESS_TOKEN_TTL_SECONDS`, `REFRESH_TOKEN_TTL_DAYS`,
+`COURIERTRACK_AUTO_COURIER_ID` (driver id used for zero-touch auto-linking when several drivers
+exist; with a single driver no variable is needed).
 
 ## Android app
 
 Both debug and release builds default to `https://rider-garage-anon-s-projects4.vercel.app/` (`ApiConfig` and
-`network/build.gradle.kts`). Install the APK, link with the driver's Wolt/eFood **App ID**, grant
-the requested permissions/access, and tracking starts/stops automatically with Wolt/eFood work.
+`network/build.gradle.kts`). Install the APK — **no login, no App ID entry**: the app links itself
+automatically via `POST /api/auth/auto` using its stable device id, grant the requested
+permissions/access, and tracking starts/stops automatically with Wolt/eFood work.
 
 For local development against `couriertrack/backend/server.mjs`, override a debug build with
 `-PCOURIERTRACK_DEBUG_API_BASE_URL=http://10.0.2.2:8787/` or in **Settings → Connection (debug)**.

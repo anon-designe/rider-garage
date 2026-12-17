@@ -352,6 +352,27 @@ class NetworkContractTest {
         assertEquals(ErrorCode.VALIDATION, failureCode(ApiParsers.parseLogin(rejected, ApiOperation.PAIR)))
     }
 
+    @Test
+    fun `auto link endpoint is an auth flow path and serializes device_id`() {
+        assertTrue(AuthEndpoints.isAuthFlowPath("/api/auth/auto"))
+        val auto = gson.toJsonTree(com.couriertrack.network.dto.AutoLinkRequestDto(deviceId = "dev-1")).asJsonObject
+        assertEquals("dev-1", auto["device_id"].asString)
+
+        val dto = gson.fromJson(
+            """{"success":true,"data":{"access_token":"a","refresh_token":"r","expires_in":3600,"courier":{"id":"c-1","name":"Younis","app_id":"7907285"}}}""",
+            LoginResponseDto::class.java,
+        )
+        val payload = (ApiParsers.parseLogin(dto, ApiOperation.AUTO_LINK) as AppResult.Success).data
+        assertEquals("c-1", payload.courierId)
+        assertEquals("7907285", payload.appId)
+
+        val rejected = gson.fromJson(
+            """{"success":false,"message":"Multiple drivers configured"}""",
+            LoginResponseDto::class.java,
+        )
+        assertEquals(ErrorCode.VALIDATION, failureCode(ApiParsers.parseLogin(rejected, ApiOperation.AUTO_LINK)))
+    }
+
     // --- DTO serialization ---
 
     @Test

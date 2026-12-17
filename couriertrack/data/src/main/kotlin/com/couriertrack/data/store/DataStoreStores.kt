@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
+import com.couriertrack.domain.device.DeviceIdProvider
 import com.couriertrack.domain.model.ActiveSession
 import com.couriertrack.domain.model.DeliveryPlatform
 import dagger.hilt.android.qualifiers.ApplicationContext

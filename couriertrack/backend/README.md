@@ -136,6 +136,7 @@ See [`../docs/API_CONTRACT.md`](../docs/API_CONTRACT.md) for full details. Summa
 | `POST` | `/api/auth/login` | no | `200 {success, data:{access_token, refresh_token, expires_in, courier}}` | 400 missing fields, 401 wrong credentials |
 | `POST` | `/api/auth/refresh` | no | `200` same token payload; refresh token rotates | 400 missing, 401 invalid/expired/reused |
 | `POST` | `/api/auth/pair` | no | `200` same token payload as login (`courier.app_id` set) | 422 missing/invalid `app_id`, 404 unknown App ID |
+| `POST` | `/api/auth/auto` | no | `200` same token payload as login; stores `deviceLinks[device_id] → courierId` | 404 no driver resolvable, 409 multiple drivers without `COURIERTRACK_AUTO_COURIER_ID` |
 | `POST` | `/api/tracking/sessions/start` | Bearer | `200 {success, data:{session_id, courier_id, platform, started_at}}` | 401, 422 bad platform/device, 409 active session exists |
 | `POST` | `/api/tracking/location` | Bearer | `200 {success, data:{accepted:true, session_id, point_count, distance_meters}}` | 401, 403 wrong courier, 410 unknown/ended session, 422 invalid fix |
 | `POST` | `/api/tracking/sessions/end` | Bearer | `200 {success, data:{session_id, ended_at, duration_seconds, distance_meters}}` | 401, 403 wrong courier, 404 unknown, 410 already ended |

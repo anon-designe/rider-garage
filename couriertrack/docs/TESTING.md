@@ -173,7 +173,14 @@ permissions ungranted to verify the runtime prompts.)
    banner and retry action. Offline with no cache → honest error with retry.
 4. Pending-sync sessions appear with their status badge and merge on page 1 after refresh.
 
-### 7b. Automatic tracking with an App ID (new primary flow)
+### 7b. Automatic tracking (zero-touch primary flow)
+
+> **Primary flow (no input):** fresh install → Splash links the device automatically via
+> `POST /api/auth/auto` (device id → default courier) → Dashboard. No App ID, email or password is
+> ever requested. The App-ID screen only appears as a fallback when the backend cannot be reached.
+> Test: fresh install with the backend running → app lands on the Dashboard without any input;
+> kill and relaunch → stays linked; block the backend (airplane mode) → fallback login screen with
+> an honest error, and relinking succeeds when the backend returns.
 
 > Requires a physical/emulated device with the real Wolt Courier and eFood Rider apps (or stubbed
 > packages with the same ids) because work detection is based on the device's notifications and

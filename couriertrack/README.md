@@ -12,13 +12,14 @@ start/stop; other accounts can still use the explicit manual start/end flow.
 > Nothing in the app claims backend confirmation it did not receive: pending session ends and
 > queued points are shown honestly as pending.
 
-## Automatic tracking (Wolt/eFood App ID linked drivers)
+## Automatic tracking (zero-touch, no login)
 
-Couriers are linked to the Rider Garage driver profile with the driver's **Wolt/eFood App ID**
-(for example `9874562` shown on the driver profile) — **no email or password**. The Login screen's
-primary flow is "Link your driver account" with the App ID (`POST /api/auth/pair`, see
-[`docs/API_CONTRACT.md`](docs/API_CONTRACT.md); a password login fallback remains for accounts
-without an App ID).
+The app links itself **automatically with zero input**: on first launch it sends its stable device
+id to `POST /api/auth/auto`, which maps the device to the courier configured as the auto-link
+default (the only Rider Garage driver, or `COURIERTRACK_AUTO_COURIER_ID` when several drivers
+exist). No email, password or App ID is ever required, and tracking starts/stops by itself with
+Wolt/eFood work. The App-ID screen (`POST /api/auth/pair`) and password login remain only as
+fallbacks for special setups. See [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md).
 
 - **No manual start/stop** for App-ID profiles. A single sticky foreground service
   (`AutoTrackingService`, type `location`) stays in *standby* (watches signals, does not read

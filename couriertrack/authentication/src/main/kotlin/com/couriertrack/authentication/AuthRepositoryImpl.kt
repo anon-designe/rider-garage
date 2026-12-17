@@ -15,6 +15,7 @@ import com.couriertrack.domain.repository.UserDataCleaner
 import com.couriertrack.network.ApiOperation
 import com.couriertrack.network.ApiParsers
 import com.couriertrack.network.api.CourierTrackApi
+import com.couriertrack.network.dto.AutoLinkRequestDto
 import com.couriertrack.network.dto.LoginRequestDto
 import com.couriertrack.network.dto.PairRequestDto
 import com.couriertrack.network.safeApiCall
@@ -128,6 +129,50 @@ class AuthRepositoryImpl @Inject constructor(
                         )
                         // App-ID linked couriers must stay paired across restarts for auto-tracking,
                         // so the paired session is always remembered.
+                        tokenStore.saveTokens(
+                            accessToken = payload.accessToken,
+                            refreshToken = payload.refreshToken,
+                            expiresAtMs = expiresAt,
+                            rememberMe = true,
+                        )
+                        localStore.saveProfile(profile)
+                        AppResult.Success(profile)
+                    }
+                }
+            }
+        }
+    }
+
+    override suspend fun autoLink(deviceId: String): AppResult<CourierProfile> {
+        val trimmed = deviceId.trim()
+        if (trimmed.isEmpty()) {
+            return failure(ErrorCode.VALIDATION, "MISSING_DEVICE_ID")
+        }
+        val request = AutoLinkRequestDto(deviceId = trimmed)
+        return when (val response = safeApiCall(ApiOperation.AUTO_LINK) { api.autoLink(request) }) {
+            is AppResult.Failure -> response
+            is AppResult.Success -> {
+                when (val parsed = ApiParsers.parseLogin(response.data, ApiOperation.AUTO_LINK)) {
+                    is AppResult.Failure -> parsed
+                    is AppResult.Success -> {
+                        val payload = parsed.data
+                        val courierId = payload.courierId?.takeIf { it.isNotBlank() }
+                            ?: JwtUtils.subject(payload.accessToken)
+                            ?: return failure(ErrorCode.SERVER_ERROR, "MISSING_COURIER_ID")
+                        val profile = CourierProfile(
+                            id = courierId,
+                            name = payload.name?.takeIf { it.isNotBlank() } ?: courierId,
+                            email = payload.email,
+                            phone = payload.phone,
+                            vehicle = payload.vehicle,
+                            appId = payload.appId,
+                        )
+                        val expiresAt = resolveExpiryMs(
+                            payload.expiresInSeconds,
+                            payload.expiresAtIso,
+                            timeProvider.now(),
+                        )
+                        // Auto-linked sessions must persist across restarts for auto-tracking.
                         tokenStore.saveTokens(
                             accessToken = payload.accessToken,
                             refreshToken = payload.refreshToken,

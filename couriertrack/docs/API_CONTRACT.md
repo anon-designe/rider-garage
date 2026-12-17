@@ -97,7 +97,31 @@ used as the display id.
 
 A `success=false`/`ok=false` body or a missing access token is a failure, never a success.
 
-### `POST /api/auth/pair` (provisional — App ID pairing, no password)
+### `POST /api/auth/auto` (zero-touch device linking — primary flow)
+
+Request:
+
+```json
+{ "device_id": "android-stable-device-id" }
+```
+
+The app calls this automatically on first launch (and whenever the stored session is unusable).
+Resolution order on the backend:
+
+1. A stored device binding (`couriertrack/devices/{deviceId}` → courier id) wins.
+2. `COURIERTRACK_AUTO_COURIER_ID` (server env) selects an explicit driver id.
+3. With exactly one Rider Garage driver, that driver is linked automatically.
+
+The response is the **same token shape as login**, and the device binding is stored so later
+launches re-link instantly. Errors: `404` when no driver/courier can be resolved, `409` when
+multiple drivers exist and `COURIERTRACK_AUTO_COURIER_ID` is not set. The app falls back to the
+App-ID/ login screen only when this endpoint cannot succeed (e.g. backend unreachable).
+
+> **Security caveat:** zero-touch linking trusts the device id alone. Anyone who installs the app
+> gets linked to the default courier. Acceptable for a single-courier system; before multi-courier
+> production use, replace with device approval/attestation or one-time pairing codes.
+
+### `POST /api/auth/pair` (fallback — App ID pairing, no password)
 
 Request:
 

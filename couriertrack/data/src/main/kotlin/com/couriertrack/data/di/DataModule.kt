@@ -10,7 +10,7 @@ import com.couriertrack.data.runtime.TrackingRuntimeStateHolder
 import com.couriertrack.data.store.ActiveSessionStore
 import com.couriertrack.data.store.DataStoreActiveSessionStore
 import com.couriertrack.data.store.DataStoreDeviceIdProvider
-import com.couriertrack.data.store.DeviceIdProvider
+import com.couriertrack.domain.device.DeviceIdProvider
 import com.couriertrack.data.store.PendingLocationStore
 import com.couriertrack.data.store.RoomPendingLocationStore
 import com.couriertrack.data.store.RoomSessionCache
