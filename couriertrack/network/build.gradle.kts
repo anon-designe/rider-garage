@@ -7,12 +7,12 @@ plugins {
 
 // Base URL configuration (see docs/API_CONTRACT.md):
 //  - Both build types default to the hosted HTTPS backend deployed with the Rider Garage
-//    website on Vercel (https://rider-garage.vercel.app/), so the APK works anywhere with no
+//    website on Vercel (https://rider-garage-anon-s-projects4.vercel.app/), so the APK works anywhere with no
 //    PC/laptop server running. Override with -PCOURIERTRACK_API_BASE_URL=https://...
 //  - Debug builds can also point at a local/LAN backend for development with
 //    -PCOURIERTRACK_DEBUG_API_BASE_URL=http://10.0.2.2:8787/ or at runtime from
 //    Settings -> Connection (debug). Release builds require HTTPS.
-val productionBaseUrl = "https://rider-garage.vercel.app/"
+val productionBaseUrl = "https://rider-garage-anon-s-projects4.vercel.app/"
 val apiBaseUrlOverride = providers.gradleProperty("COURIERTRACK_API_BASE_URL").orNull?.trim()?.takeIf { it.isNotEmpty() }
 val debugApiBaseUrlOverride = providers.gradleProperty("COURIERTRACK_DEBUG_API_BASE_URL").orNull?.trim()?.takeIf { it.isNotEmpty() }
 

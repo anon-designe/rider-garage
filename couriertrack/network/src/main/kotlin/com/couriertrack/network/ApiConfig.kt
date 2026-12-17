@@ -10,7 +10,7 @@ import java.net.URI
  * `dto/` when the production API documentation is provided.
  *
  * The compile-time default base URL is injected from Gradle (see `network/build.gradle.kts`):
- * both build types default to the hosted HTTPS backend at `https://rider-garage.vercel.app/`
+ * both build types default to the hosted HTTPS backend at `https://rider-garage-anon-s-projects4.vercel.app/`
  * (deployed together with the Rider Garage website), so the app works without a local PC server.
  * An HTTPS URL is always required; HTTP is tolerated only in debug builds and only for local /
  * LAN development hosts (loopback, private IPv4 ranges, `10.0.2.2`, `localhost`, `*.local`).
@@ -20,7 +20,7 @@ import java.net.URI
  * [resolveBaseUrl]).
  */
 object ApiConfig {
-    const val PRODUCTION_BASE_URL = "https://rider-garage.vercel.app/"
+    const val PRODUCTION_BASE_URL = "https://rider-garage-anon-s-projects4.vercel.app/"
     const val DEFAULT_BASE_URL = PRODUCTION_BASE_URL
     const val DEBUG_DEFAULT_BASE_URL = PRODUCTION_BASE_URL
 

@@ -13,7 +13,7 @@
 ## Base URL
 
 - Compile-time default per build type (`network/build.gradle.kts`, validated by
-  `ApiConfig.resolveBaseUrl`): **both debug and release** → `https://rider-garage.vercel.app/`,
+  `ApiConfig.resolveBaseUrl`): **both debug and release** → `https://rider-garage-anon-s-projects4.vercel.app/`,
   the hosted HTTPS backend deployed together with the Rider Garage website (see
   [`docs/DEPLOYMENT.md`](DEPLOYMENT.md)). It runs 24/7 on Vercel with Firebase RTDB persistence,
   so the APK works anywhere with no PC/laptop server running.

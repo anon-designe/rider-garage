@@ -5,13 +5,18 @@ existing Firebase Realtime Database. Nothing needs to run on a courier's or mana
 
 ## Architecture
 
-- **Website + API**: `https://rider-garage.vercel.app/`
+- **Website + API**: `https://rider-garage-anon-s-projects4.vercel.app/`
   - Next.js route handlers live in `rider-garage/src/app/api/` (`auth/login`, `auth/pair`,
     `auth/refresh`, `tracking/location`, `tracking/sessions`, `tracking/sessions/start`,
     `tracking/sessions/end`) and `src/app/health/route.ts`.
   - Shared implementation: `src/lib/couriertrack/backend.ts` (Node runtime, no extra npm packages).
   - Deploy flow: every push to `main` on GitHub (`anon-designe/rider-garage`) triggers the Vercel
     production deployment automatically. No local process or tunnel is involved.
+  - **Required project setting:** in Vercel → project `rider-garage` → Settings → Deployment
+    Protection, disable **Vercel Authentication** (or attach/use a public custom production
+    domain). While it is enabled, the generated URL redirects every request to
+    `vercel.com/sso-api` (`302`) and the Android app/website clients cannot reach `/health` or the
+    API. `https://rider-garage.vercel.app/` is an unrelated site, not this Vercel project.
 - **Persistence** — Firebase RTDB `https://rider-garage-default-rtdb.firebaseio.com`:
   - `couriertrack/users/{courierId}` — courier profiles (scrypt password hashes only for demo
     password accounts; App-ID paired drivers have `passwordHash: null`).
@@ -26,7 +31,7 @@ existing Firebase Realtime Database. Nothing needs to run on a courier's or mana
     (`{ lat, lng, updatedAt, accuracy, heading?, speed? }`).
 - **Durability**: all endpoints are stateless serverless functions; RTDB is the single source of
   truth, so cold starts, multiple Vercel instances and laptop shutdowns do not lose state.
-- **Health**: `GET https://rider-garage.vercel.app/health` returns
+- **Health**: `GET https://rider-garage-anon-s-projects4.vercel.app/health` returns
   `{ ok: true, service: "couriertrack-backend", runtime: "vercel-serverless", firebaseMirror: true }`.
 
 No environment variables are required for the default Rider Garage Firebase project. Optional
@@ -35,7 +40,7 @@ overrides: `COURIERTRACK_FIREBASE_DB_URL` (or `FIREBASE_DB_URL`), `FIREBASE_DB_S
 
 ## Android app
 
-Both debug and release builds default to `https://rider-garage.vercel.app/` (`ApiConfig` and
+Both debug and release builds default to `https://rider-garage-anon-s-projects4.vercel.app/` (`ApiConfig` and
 `network/build.gradle.kts`). Install the APK, link with the driver's Wolt/eFood **App ID**, grant
 the requested permissions/access, and tracking starts/stops automatically with Wolt/eFood work.
 

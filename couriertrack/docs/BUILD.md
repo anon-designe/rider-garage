@@ -40,7 +40,7 @@ npm test             # 15 end-to-end smoke checks against a throwaway server ins
 Base URL defaults by build type (see `network/build.gradle.kts`, validated by
 `ApiConfig.resolveBaseUrl`):
 
-- **Debug and Release**: `https://rider-garage.vercel.app/` — the hosted HTTPS CourierTrack backend
+- **Debug and Release**: `https://rider-garage-anon-s-projects4.vercel.app/` — the hosted HTTPS CourierTrack backend
   deployed with the Rider Garage website on Vercel (see `docs/DEPLOYMENT.md`). No PC/laptop server
   is needed; the APK works anywhere with internet.
 - **Local development only**: start the bundled reference backend (`node server.mjs` in
@@ -55,7 +55,7 @@ Base URL defaults by build type (see `network/build.gradle.kts`, validated by
 Optional Gradle properties (`gradle.properties`, `~/.gradle/gradle.properties`, or `-P...`):
 
 ```properties
-# Optional HTTPS override for both build types (defaults to https://rider-garage.vercel.app/)
+# Optional HTTPS override for both build types (defaults to https://rider-garage-anon-s-projects4.vercel.app/)
 COURIERTRACK_API_BASE_URL=https://your-other-backend.example/
 # Debug-only local/LAN default override (ignored in release)
 COURIERTRACK_DEBUG_API_BASE_URL=http://192.168.1.20:8787/
@@ -104,7 +104,7 @@ Run all JVM tests:
 Build and verify (what was executed for this deliverable):
 
 1. `:app:assembleDebug` — success (both debug and release default to the hosted
-   `https://rider-garage.vercel.app/` backend; local dev can override the debug URL).
+   `https://rider-garage-anon-s-projects4.vercel.app/` backend; local dev can override the debug URL).
 2. `:common:test :network:testDebugUnitTest :tracking:testDebugUnitTest :data:testDebugUnitTest`
    — 25 + 16 + 14 + 22 tests (77 total), all passing.
 3. `cd backend; node smoke-test.mjs` — 15 end-to-end backend smoke checks passing (the bundled

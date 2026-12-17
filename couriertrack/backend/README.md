@@ -1,7 +1,7 @@
 # couriertrack-backend (local reference)
 
 > **Production is hosted — no laptop needed.** The Android app defaults to the Vercel-hosted
-> CourierTrack API at `https://rider-garage.vercel.app/` (deployed with the Rider Garage website;
+> CourierTrack API at `https://rider-garage-anon-s-projects4.vercel.app/` (deployed with the Rider Garage website;
 > state in the Firebase RTDB `couriertrack` node). See [`../docs/DEPLOYMENT.md`](../docs/DEPLOYMENT.md).
 > The Node server below is an optional zero-dependency local reference for offline development and
 > automated contract tests.
@@ -55,7 +55,7 @@ including App ID pairing against a mock Firebase driver database.
 
 ## Connecting the Android app
 
-The Android app defaults to the hosted backend `https://rider-garage.vercel.app/` (HTTPS). To use
+The Android app defaults to the hosted backend `https://rider-garage-anon-s-projects4.vercel.app/` (HTTPS). To use
 this local reference server instead, point a **debug** build at it (debug builds allow HTTP;
 release builds require HTTPS).
 

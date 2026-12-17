@@ -6,14 +6,14 @@ Before building a release:
 
 ```properties
 # couriertrack/gradle.properties (optional overrides; defaults work out of the box)
-# Default base URL is the hosted HTTPS backend: https://rider-garage.vercel.app/
+# Default base URL is the hosted HTTPS backend: https://rider-garage-anon-s-projects4.vercel.app/
 # COURIERTRACK_API_BASE_URL=https://your-other-backend.example/
-# Debug-only local/LAN default override (default is also https://rider-garage.vercel.app/)
+# Debug-only local/LAN default override (default is also https://rider-garage-anon-s-projects4.vercel.app/)
 # COURIERTRACK_DEBUG_API_BASE_URL=http://192.168.1.20:8787/
 MAPS_API_KEY=<restricted Google Maps Android API key>   # optional
 ```
 
-- Both debug and release default to `https://rider-garage.vercel.app/` (the hosted Vercel +
+- Both debug and release default to `https://rider-garage-anon-s-projects4.vercel.app/` (the hosted Vercel +
   Firebase RTDB backend, see `docs/DEPLOYMENT.md`), so a release APK works with no local server.
 - The release build **refuses to start** if the base URL is not `https://` (the check runs in
   `ApiConfig.resolveBaseUrl` at network module initialization). Override with an HTTPS URL only if
@@ -70,7 +70,7 @@ config; an upload key / Play App Signing setup is recommended.
 
 - [ ] Confirm the backend contract for `POST /api/tracking/location` explicit rejection semantics
       and session-end idempotency (410 / 404 handling); the hosted Vercel backend is live at
-      `https://rider-garage.vercel.app/` (`GET /health`).
+      `https://rider-garage-anon-s-projects4.vercel.app/` (`GET /health`).
 - [ ] Replace or harden provisional App ID pairing (`POST /api/auth/pair`): an App ID alone is a
       weak credential; production needs a stronger device/account binding (e.g. one-time code
       issued in the Rider Garage profile, device approval/attestation). Confirm the Firebase

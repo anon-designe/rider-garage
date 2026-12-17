@@ -45,8 +45,8 @@ class NetworkContractTest {
         assertEquals("http://192.168.1.20:8787/", ApiConfig.resolveBaseUrl("http://192.168.1.20:8787", debug = true))
         assertEquals("http://172.16.5.4:8787/", ApiConfig.resolveBaseUrl("http://172.16.5.4:8787/", debug = true))
         assertEquals("http://dev-pc.local:8787/", ApiConfig.resolveBaseUrl("http://dev-pc.local:8787/", debug = true))
-        assertEquals("https://rider-garage.vercel.app/", ApiConfig.resolveBaseUrl(ApiConfig.DEBUG_DEFAULT_BASE_URL, debug = true))
-        assertEquals("https://rider-garage.vercel.app/", ApiConfig.resolveBaseUrl(ApiConfig.DEFAULT_BASE_URL, debug = false))
+        assertEquals("https://rider-garage-anon-s-projects4.vercel.app/", ApiConfig.resolveBaseUrl(ApiConfig.DEBUG_DEFAULT_BASE_URL, debug = true))
+        assertEquals("https://rider-garage-anon-s-projects4.vercel.app/", ApiConfig.resolveBaseUrl(ApiConfig.DEFAULT_BASE_URL, debug = false))
 
         listOf(
             { ApiConfig.resolveBaseUrl("http://api.example.com/", debug = true) },

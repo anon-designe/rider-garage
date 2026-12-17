@@ -48,14 +48,16 @@ driver database, cached re-pair after deleting the local user, paired token vali
   versionName `1.0.0-debug`, minSdk 26, targetSdk 35).
 - Rebuild anytime with `.\gradlew.bat :app:assembleDebug`; output is
   `app/build/outputs/apk/debug/app-debug.apk`.
-- The debug build defaults to the hosted HTTPS backend `https://rider-garage.vercel.app/` and can
+- The debug build defaults to the hosted HTTPS backend `https://rider-garage-anon-s-projects4.vercel.app/` and can
   be pointed at a local/LAN backend (plain HTTP allowed only for local/LAN hosts).
-- Hosted backend smoke check (no laptop server needed):
-  `GET https://rider-garage.vercel.app/health` and `POST /api/auth/pair {"app_id":"9874562"}`.
+- Hosted backend smoke check (no laptop server needed; deployment protection must be off):
+  `GET https://rider-garage-anon-s-projects4.vercel.app/health` and
+  `POST /api/auth/pair {"app_id":"9874562"}`. If the check returns `302` to `vercel.com/sso-api`,
+  disable Vercel Authentication in the Vercel project's Deployment Protection settings.
 
 ## Physical-device test plan
 
-> The Android app defaults to the hosted HTTPS backend at `https://rider-garage.vercel.app/` (the
+> The Android app defaults to the hosted HTTPS backend at `https://rider-garage-anon-s-projects4.vercel.app/` (the
 > Vercel deployment of Rider Garage + Firebase RTDB), so the APK works out of the box on any phone
 > with internet and no PC server running. For offline/local backend development, start
 > `cd backend; node server.mjs` and point a debug build at it from the Login screen **Debug
@@ -84,7 +86,7 @@ permissions ungranted to verify the runtime prompts.)
 
 ### 2. Login validation & authentication
 
-0. Debug builds only: the Login screen footer shows **Debug server: https://rider-garage.vercel.app/**
+0. Debug builds only: the Login screen footer shows **Debug server: https://rider-garage-anon-s-projects4.vercel.app/**
    (or the saved override). Tapping it opens a dialog to change/reset the backend URL (e.g. to a
    local `http://192.168.1.20:8787/` for development); an invalid URL is rejected inline, and
    saving applies to the very next request. Release builds show no such link.

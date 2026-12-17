@@ -151,7 +151,7 @@ Dependency direction: `presentation → domain/core/network`, `data → domain/n
 
 ## Hosted backend (no laptop needed) and local development
 
-**Production:** the app talks to `https://rider-garage.vercel.app/` — the CourierTrack API is
+**Production:** the app talks to `https://rider-garage-anon-s-projects4.vercel.app/` — the CourierTrack API is
 deployed with the Rider Garage website on Vercel (GitHub push to `main` auto-deploys) and persists
 users, tokens, sessions and GPS points in the Rider Garage Firebase RTDB (`couriertrack` node).
 Live positions are mirrored to `drivers/{courierId}/location` for the website map. Nothing runs on
@@ -199,9 +199,9 @@ The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk` and a co
 Optional overrides (`gradle.properties` / `~/.gradle/gradle.properties` or `-P...`):
 
 ```properties
-# Optional override for both build types (default is https://rider-garage.vercel.app/)
+# Optional override for both build types (default is https://rider-garage-anon-s-projects4.vercel.app/)
 # COURIERTRACK_API_BASE_URL=https://your-other-backend.example/
-# Debug-only local/LAN default override (default is https://rider-garage.vercel.app/)
+# Debug-only local/LAN default override (default is https://rider-garage-anon-s-projects4.vercel.app/)
 # COURIERTRACK_DEBUG_API_BASE_URL=http://192.168.1.20:8787/
 MAPS_API_KEY=            # leave empty to use the built-in coordinate preview
 ```
