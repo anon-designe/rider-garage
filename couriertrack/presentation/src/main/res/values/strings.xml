@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CourierTrack</string>
+    <string name="splash_tagline">Live location tracking for delivery couriers</string>
+
+    <!-- Navigation & common actions -->
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_history">History</string>
+    <string name="nav_settings">Settings</string>
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_close">Close</string>
+    <string name="action_open_settings">Open settings</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_decrease">Decrease</string>
+    <string name="action_increase">Increase</string>
+    <string name="action_sync_now">Sync now</string>
+
+    <!-- Login -->
+    <string name="login_welcome">Welcome back</string>
+    <string name="login_subtitle">Sign in with your courier account to start tracking your delivery sessions.</string>
+    <string name="login_identifier_label">Email or phone number</string>
+    <string name="login_password_label">Password</string>
+    <string name="login_remember_me">Remember me</string>
+    <string name="login_forgot_password">Forgot password?</string>
+    <string name="login_forgot_title">Password reset</string>
+    <string name="login_forgot_body">Password recovery is handled by your delivery platform or dispatch administrator. Please contact them to reset your password, then sign in again.</string>
+    <string name="login_close">Close</string>
+    <string name="login_button">Sign in</string>
+    <string name="login_footer_privacy">Your location is only shared while a tracking session is active, and you can stop it at any time.</string>
+    <string name="login_debug_server">Debug server: %1$s</string>
+
+    <!-- Platforms -->
+    <string name="platform_name_wolt">Wolt</string>
+    <string name="platform_name_efood">eFood</string>
+    <string name="platform_name_other">Other</string>
+
+    <!-- GPS / sync / time labels -->
+    <string name="gps_label_good">Good</string>
+    <string name="gps_label_fair">Fair</string>
+    <string name="gps_label_poor">Weak</string>
+    <string name="gps_label_insufficient">Insufficient</string>
+    <string name="gps_label_lost">No signal</string>
+    <string name="gps_label_waiting">Waiting</string>
+    <string name="sync_status_synced">Synced</string>
+    <string name="sync_status_pending">Pending sync</string>
+    <string name="sync_status_local">Local only</string>
+    <string name="time_never">Never</string>
+    <string name="time_just_now">Just now</string>
+    <string name="time_seconds_ago">%1$d s ago</string>
+    <string name="time_minutes_ago">%1$d min ago</string>
+    <string name="time_hours_ago">%1$d h ago</string>
+    <string name="time_days_ago">%1$d d ago</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_greeting">Welcome back,</string>
+    <string name="dashboard_courier_id">Courier ID: %1$s</string>
+    <string name="dashboard_status_not_tracking_title">Not tracking</string>
+    <string name="dashboard_status_not_tracking_body">Start a session to share your live location with dispatch while you deliver.</string>
+    <string name="dashboard_status_active_title">Tracking active</string>
+    <string name="dashboard_status_active_body">Your live location is being sent to dispatch. You can stop at any time.</string>
+    <string name="dashboard_status_ending_title">Ending session…</string>
+    <string name="dashboard_status_ending_body">Location collection has stopped. We are waiting for the server to confirm the end of the session — it will be retried automatically.</string>
+    <string name="dashboard_start_session">Start session</string>
+    <string name="dashboard_end_session">End session</string>
+    <string name="dashboard_view_live">View live tracking</string>
+    <string name="dashboard_gps_label">GPS signal</string>
+    <string name="dashboard_internet_label">Internet</string>
+    <string name="dashboard_last_sync_label">Last transmission</string>
+    <string name="dashboard_duration_label">Session duration</string>
+    <string name="dashboard_platform_label">Platform</string>
+    <string name="internet_online">Online</string>
+    <string name="internet_offline">Offline</string>
+    <string name="dashboard_platform_card_title">Delivery platform</string>
+    <string name="dashboard_platform_card_subtitle">Choose the platform you are delivering for in this session.</string>
+    <string name="dashboard_platform_locked">The platform is locked while a session is active.</string>
+    <string name="dashboard_today_title">Today\'s summary</string>
+    <string name="dashboard_today_sessions">Completed sessions</string>
+    <string name="dashboard_today_duration">Tracking time</string>
+    <string name="dashboard_today_distance">Distance</string>
+    <string name="dashboard_pending_points">Waiting to sync: %1$d</string>
+    <string name="dashboard_privacy_note">Location is shared only while a session is active. Tracking is always visible in the notification bar and can be stopped from the app or the notification.</string>
+
+    <!-- Consent & permission dialogs -->
+    <string name="consent_title">Location tracking consent</string>
+    <string name="consent_body">Before you start, please confirm that you agree to the following:\n\n• While the session is active, CourierTrack collects your device\'s precise GPS location (coordinates, accuracy, speed and time) at the interval set in Settings (every 5 seconds by default).\n\n• Your location is sent to the CourierTrack backend and shared with dispatch so they can follow your deliveries.\n\n• A persistent notification is always shown while tracking is active. You can stop tracking at any time from the app or from the notification — collection stops immediately.\n\n• If you lose connection, GPS points are stored securely on your device and sent automatically when you are back online.\n\n• No location is collected before you start a session or after it ends.</string>
+    <string name="consent_confirm">I agree, start tracking</string>
+    <string name="consent_decline">Cancel</string>
+
+    <string name="gps_dialog_title">Location services are off</string>
+    <string name="gps_dialog_body">Turn on location (GPS) on your device so CourierTrack can record your position during the session. Choose \"Precise\" location accuracy in the device settings.</string>
+    <string name="gps_dialog_open">Open location settings</string>
+
+    <string name="approx_dialog_title">Precise location required</string>
+    <string name="approx_dialog_body">You have only allowed approximate location. CourierTrack needs precise GPS location to track deliveries. Open the app settings, choose Permissions → Location, and enable \"Use precise location\".</string>
+    <string name="approx_dialog_open">Open app settings</string>
+
+    <string name="permission_dialog_title">Location permission needed</string>
+    <string name="permission_dialog_body">CourierTrack needs location permission to track your delivery session. Without it, tracking cannot start. You can grant it from the app settings under Permissions → Location.</string>
+
+    <string name="end_dialog_title">End tracking session?</string>
+    <string name="end_dialog_body">Location collection will stop immediately and the session will be closed. Any points not yet uploaded will be sent first.</string>
+    <string name="end_dialog_confirm">End session</string>
+
+    <!-- Active tracking -->
+    <string name="tracking_title">Live tracking</string>
+    <string name="tracking_status_active">Active</string>
+    <string name="tracking_status_ending">Ending</string>
+    <string name="tracking_started_at">Started at %1$s</string>
+    <string name="tracking_lat_label">Latitude</string>
+    <string name="tracking_lng_label">Longitude</string>
+    <string name="tracking_accuracy_label">Accuracy</string>
+    <string name="tracking_speed_label">Speed</string>
+    <string name="tracking_duration_label">Duration</string>
+    <string name="tracking_last_sync_label">Last sync</string>
+    <string name="tracking_queue_label">Pending queue</string>
+    <string name="tracking_queue_points">%1$d points</string>
+    <string name="tracking_offline_banner">You are offline. GPS points are saved on this device and will sync automatically when the connection returns.</string>
+    <string name="tracking_pending_end_banner">Session end is waiting for server confirmation. Tap \"Sync now\" to retry.</string>
+    <string name="tracking_service_stopped_banner">The tracking service is not running. Tap resume to keep recording your location.</string>
+    <string name="tracking_gps_disabled_banner">Location is turned off on this device. Turn on GPS so points can be recorded.</string>
+    <string name="tracking_resume_button">Resume tracking</string>
+    <string name="tracking_end_button">End session</string>
+    <string name="tracking_confirm_end_button">Confirm end</string>
+    <string name="tracking_map_title">Current position</string>
+    <string name="tracking_waiting_title">Waiting for GPS fix…</string>
+    <string name="tracking_waiting_body">Your position will appear here as soon as a GPS signal is acquired.</string>
+    <string name="tracking_map_placeholder_body">Live map preview (configure MAPS_API_KEY to enable Google Maps)</string>
+
+    <!-- Session history -->
+    <string name="history_title">Session history</string>
+    <string name="history_loading">Loading sessions…</string>
+    <string name="history_empty_title">No sessions yet</string>
+    <string name="history_empty_body">Your tracking sessions will appear here once you start one.</string>
+    <string name="history_cached_banner">Showing saved sessions from this device. Connect to the internet to refresh.</string>
+    <string name="history_load_more">Load more</string>
+    <string name="history_no_more">No more sessions</string>
+    <string name="history_details_title">Session details</string>
+    <string name="history_detail_session_id">Session ID</string>
+    <string name="history_detail_platform">Platform</string>
+    <string name="history_detail_status">Sync status</string>
+    <string name="history_detail_started">Started</string>
+    <string name="history_detail_ended">Ended</string>
+    <string name="history_detail_duration">Duration</string>
+    <string name="history_detail_distance">Distance</string>
+    <string name="history_detail_courier">Courier ID</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_appearance">Language &amp; appearance</string>
+    <string name="settings_language">Language</string>
+    <string name="language_system">System</string>
+    <string name="language_english">English</string>
+    <string name="language_arabic">العربية</string>
+    <string name="settings_theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_section_tracking">Tracking</string>
+    <string name="settings_interval_title">Update interval</string>
+    <string name="settings_interval_value">%1$d seconds</string>
+    <string name="settings_interval_desc">How often your GPS position is recorded while a session is active. Lower values give smoother tracking but use more battery.</string>
+    <string name="settings_accuracy_title">Minimum GPS accuracy</string>
+    <string name="settings_accuracy_value">%1$d meters</string>
+    <string name="settings_accuracy_desc">Fixes with an estimated error larger than this value are not recorded or sent.</string>
+    <string name="settings_section_account">Account</string>
+    <string name="settings_courier_id">Courier ID</string>
+    <string name="settings_email">Email</string>
+    <string name="settings_phone">Phone</string>
+    <string name="settings_logout">Log out</string>
+    <string name="settings_logout_blocked_hint">End the active tracking session before logging out.</string>
+    <string name="settings_section_device">Device &amp; battery</string>
+    <string name="settings_battery_unrestricted">Battery optimization is off for CourierTrack — tracking is protected.</string>
+    <string name="settings_battery_optimized">Battery optimization is on. Android may pause background tracking — disable it for reliable tracking.</string>
+    <string name="settings_battery_open">Open battery settings</string>
+    <string name="settings_battery_guidance_title">Tips for reliable tracking</string>
+    <string name="settings_battery_guidance_body">• Keep location (GPS) switched on during your shift.\n• Disable battery optimization for CourierTrack in your device settings.\n• Allow notifications so the tracking notification stays visible.\n• Some manufacturers (Xiaomi, Huawei, Samsung, Oppo…) also require enabling \"Autostart\" or removing battery restrictions for apps in the background.</string>
+    <string name="settings_section_about">About &amp; legal</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_privacy">Privacy policy</string>
+    <string name="settings_terms">Terms of use</string>
+    <string name="privacy_dialog_body">CourierTrack collects your device\'s precise location only while a tracking session is active: it is started explicitly by you, or automatically when you are linked with an App ID and Wolt/eFood work is detected. Automatic tracking ends by itself when work stops and can be switched off at any time in Settings.\n\nWhat we collect during a session: GPS coordinates, accuracy, speed, time of the fix, your courier ID, the selected delivery platform and the session identifier.\n\nHow it is used: to share your live position with dispatch and to keep a history of your delivery sessions.\n\nWhen you are offline, points are stored on your device and uploaded when a connection is available. Data is sent over HTTPS. Your access token is stored in encrypted form using the Android Keystore. Passwords and raw GPS logs are never written to logs.\n\nYou can stop tracking at any time from the app or the tracking notification. Logging out removes device-local tracking data (queued points, cached history and any active session).</string>
+    <string name="terms_dialog_body">By using CourierTrack you agree to:\n\n• Use the app only while you are working as a courier and have the right to share your work location with your dispatch.\n• When your profile is linked with an App ID, auto-tracking starts when Wolt/eFood work is detected and stops when work ends; turn it off in Settings or log out when you are not working.\n• Start or end a manual session only for work purposes, and end it when your shift or delivery run is finished.\n• Keep your device, location services and account credentials secure.\n• Not use the app to track another person or to share location without their consent.\n\nThe app is provided \"as is\" for courier operations. Tracking depends on device GPS, network availability and Android background restrictions. The backend API used by this build is provisional and may change.</string>
+
+    <!-- Feedback messages -->
+    <string name="session_ended_message">Session ended successfully.</string>
+    <string name="session_end_pending_message">Session end saved on this device and will be confirmed with the server automatically.</string>
+    <string name="tracking_resuming_message">Tracking resumed.</string>
+    <string name="sync_complete_message">Synchronization complete.</string>
+    <string name="settings_end_session_before_logout">End the active tracking session before logging out.</string>
+
+    <!-- Errors -->
+    <string name="error_invalid_credentials">Incorrect email/phone or password.</string>
+    <string name="error_validation">Some of the entered data is invalid.</string>
+    <string name="error_unauthorized">Your session has expired. Please sign in again.</string>
+    <string name="error_token_expired">Your session has expired. Please sign in again.</string>
+    <string name="error_network_unavailable">No internet connection. Please check your connection and try again.</string>
+    <string name="error_backend_unavailable">The tracking service is temporarily unavailable. Please try again shortly.</string>
+    <string name="error_server">The server encountered an error. Please try again.</string>
+    <string name="error_session_already_active">A tracking session is already active.</string>
+    <string name="error_session_expired">This tracking session has expired on the server.</string>
+    <string name="error_login_required">Please sign in to continue.</string>
+    <string name="error_location_permission_denied">Location permission is required for tracking.</string>
+    <string name="error_approximate_location_only">Precise location permission is required for tracking.</string>
+    <string name="error_gps_disabled">Location (GPS) is turned off on this device.</string>
+    <string name="error_insufficient_accuracy">Waiting for a more accurate GPS signal…</string>
+    <string name="error_invalid_location">Invalid location data was rejected.</string>
+    <string name="error_foreground_service_start_failed">Android could not start the tracking service. Please try again from the app.</string>
+    <string name="error_location_transmission_failed">Could not send the location to the server.</string>
+    <string name="error_no_active_session">There is no active tracking session.</string>
+    <string name="error_unknown">Something went wrong. Please try again.</string>
+    <string name="error_identifier_empty">Please enter your email or phone number.</string>
+    <string name="error_identifier_invalid">Enter a valid email address or phone number.</string>
+    <string name="error_password_empty">Please enter your password.</string>
+    <string name="error_password_short">The password must be at least 6 characters.</string>
+    <string name="error_invalid_interval">Update interval must be between 5 and 60 seconds.</string>
+    <string name="error_invalid_accuracy">Minimum accuracy must be between 10 and 500 meters.</string>
+    <string name="error_driver_not_found">No driver was found with this App ID. Check the Wolt/eFood App ID on your Rider Garage driver profile and try again.</string>
+    <string name="error_app_id_empty">Please enter your Wolt/eFood App ID.</string>
+    <string name="error_app_id_invalid">App ID must be 2-40 letters, numbers, dots, dashes or underscores.</string>
+
+    <!-- App ID linking & automatic work-triggered tracking -->
+    <string name="login_link_title">Link your driver account</string>
+    <string name="login_link_subtitle">Enter the Wolt or eFood App ID from your Rider Garage driver profile. No email or password needed.</string>
+    <string name="login_app_id_label">Wolt / eFood App ID</string>
+    <string name="login_app_id_placeholder">e.g. 9874562</string>
+    <string name="login_app_id_helper">You can find it on your driver profile in Rider Garage (for example 9874562).</string>
+    <string name="login_pair_button">Link &amp; enable auto-tracking</string>
+    <string name="login_switch_to_password">Sign in with email &amp; password instead</string>
+    <string name="login_switch_to_app_id">Link with Wolt / eFood App ID instead</string>
+    <string name="login_auto_note">After linking, CourierTrack starts automatically when it detects you working in Wolt or eFood and stops when the work ends. You will be guided through the required permissions next.</string>
+    <string name="login_footer_privacy_auto">Auto-tracking shares your location only while Wolt/eFood work is detected. You can switch it off or log out at any time in Settings.</string>
+    <string name="auto_consent_note">By linking an App ID you agree that CourierTrack automatically records and shares your location while Wolt/eFood work is detected. Auto-tracking can be switched off at any time in Settings or by logging out.</string>
+    <string name="auto_status_ready_title">Auto-tracking ready</string>
+    <string name="auto_status_ready_body">Waiting for Wolt or eFood work. Open the work app and go online - tracking starts by itself.</string>
+    <string name="auto_status_work_pending_title">Work detected</string>
+    <string name="auto_status_work_pending_body">Opening a tracking session for %1$s. If you are offline it will start automatically when the connection returns.</string>
+    <string name="auto_status_active_title">Auto-tracking active</string>
+    <string name="auto_status_active_body">Work detected in %1$s. GPS location is shared with dispatch until no work is detected.</string>
+    <string name="auto_status_ending_body">No work detected. Location collection stopped; the session end is being confirmed with the server automatically.</string>
+    <string name="auto_status_idle_countdown">Ends automatically in %1$s if no work is detected</string>
+    <string name="auto_status_paused_title">Auto-tracking paused</string>
+    <string name="auto_status_paused_body">The standby service is not running. Open the app or tap below to re-arm it.</string>
+    <string name="auto_status_off_title">Auto-tracking is off</string>
+    <string name="auto_status_off_body">Turn it on in Settings to track automatically while you work in Wolt or eFood.</string>
+    <string name="auto_action_rearm">Start auto-tracking</string>
+    <string name="auto_action_open_settings">Open settings</string>
+    <string name="auto_last_started">Last started: %1$s</string>
+    <string name="auto_last_ended">Last ended: %1$s</string>
+    <string name="auto_error_retrying">Couldn\'t open a session yet. Retrying automatically.</string>
+    <string name="auto_setup_title">Finish auto-tracking setup</string>
+    <string name="auto_setup_subtitle">CourierTrack needs these permissions to notice when Wolt/eFood work starts and stops. Once all are granted, tracking arms itself.</string>
+    <string name="auto_setup_location_title">Precise location</string>
+    <string name="auto_setup_location_desc">Required to record GPS while tracking.</string>
+    <string name="auto_setup_gps_title">Location (GPS) enabled</string>
+    <string name="auto_setup_gps_desc">Turn on device location so fixes can be recorded.</string>
+    <string name="auto_setup_notifications_title">Notifications</string>
+    <string name="auto_setup_notifications_desc">Shows the ongoing tracking status notification.</string>
+    <string name="auto_setup_listener_title">Notification access</string>
+    <string name="auto_setup_listener_desc">Detects Wolt/eFood online &amp; order notifications (presence only; content is never stored).</string>
+    <string name="auto_setup_usage_title">Usage access</string>
+    <string name="auto_setup_usage_desc">Detects when Wolt or eFood is opened in the foreground.</string>
+    <string name="auto_setup_battery_title">Battery optimization off</string>
+    <string name="auto_setup_battery_desc">Recommended so Android doesn\'t pause work detection.</string>
+    <string name="auto_setup_grant">Allow</string>
+    <string name="auto_setup_open">Open</string>
+    <string name="auto_setup_optional">Recommended</string>
+    <string name="platform_auto">Auto</string>
+    <string name="auto_rearm_requested">Auto-tracking is starting. Keep the app open for a moment.</string>
+    <string name="tracking_auto_managed_banner">Auto-tracking manages this session. It ends automatically when Wolt/eFood work stops.</string>
+    <string name="settings_section_auto">Auto-tracking</string>
+    <string name="settings_auto_toggle_title">Automatic work-triggered tracking</string>
+    <string name="settings_auto_toggle_desc">Starts a tracking session when Wolt/eFood work is detected and ends it when work stops. No manual start/stop needed.</string>
+    <string name="settings_app_id">Linked App ID</string>
+    <string name="settings_auto_armed">Standby service: running</string>
+    <string name="settings_auto_not_armed">Standby service: not running (open the app to re-arm)</string>
+    <string name="settings_auto_work">Work detected: %1$s</string>
+    <string name="settings_auto_waiting">Work detected: none</string>
+    <string name="settings_auto_note">Auto-tracking needs notification access, usage access, precise location and notifications. Finish the setup checklist on the dashboard.</string>
+    <string name="settings_logout_auto_note">Logging out stops auto-tracking and ends the active session.</string>
+
+    <!-- Debug-only connection settings -->
+    <string name="settings_section_connection_debug">Connection (debug)</string>
+    <string name="settings_api_base_url_label">Backend base URL</string>
+    <string name="settings_api_base_url_desc">Debug builds can point at the bundled local backend: http://10.0.2.2:8787/ in the Android emulator, or http://&lt;your-PC-IP&gt;:8787/ on a phone connected to the same Wi-Fi. Release builds always require HTTPS.</string>
+    <string name="settings_api_base_url_active_default">Active: %1$s (build default)</string>
+    <string name="settings_api_base_url_active_override">Active: %1$s (saved override)</string>
+    <string name="action_save">Save</string>
+    <string name="action_reset">Reset</string>
+    <string name="settings_api_base_url_saved">Backend URL saved. New requests use it immediately.</string>
+    <string name="settings_api_base_url_reset">Backend URL reset to the build default.</string>
+    <string name="settings_api_base_url_invalid">Invalid URL. Use http:// or https:// with a valid host (plain HTTP is only allowed for local/LAN hosts in debug builds).</string>
+</resources>

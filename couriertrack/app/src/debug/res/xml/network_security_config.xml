@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Debug-only network security config (overrides src/main/res/xml/network_security_config.xml).
+  Allows plain HTTP so a debug APK can talk to the bundled local backend on the emulator host
+  (10.0.2.2) or a development PC on the LAN (e.g. 192.168.x.x). Release builds keep the strict
+  main config and ApiConfig rejects non-HTTPS URLs outside debug.
+-->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config
+        cleartextTrafficPermitted="true"
+        tools:ignore="InsecureBaseConfiguration">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

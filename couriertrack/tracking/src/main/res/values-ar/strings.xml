@@ -1,0 +1,27 @@
+<resources>
+    <string name="tracking_channel_name">التتبع المباشر</string>
+    <string name="tracking_channel_description">يعرض إشعارًا مستمرًا أثناء تفعيل تتبع GPS</string>
+    <string name="tracking_notification_title">CourierTrack</string>
+    <string name="tracking_notification_starting">جارٍ بدء تتبع GPS…</string>
+    <string name="tracking_notification_text">التتبع نشط • %1$s</string>
+    <string name="tracking_notification_big_text">%1$s • %2$s</string>
+    <string name="tracking_notification_open">فتح التطبيق</string>
+    <string name="tracking_notification_stop">إيقاف التتبع</string>
+    <string name="gps_status_good">إشارة GPS: جيدة</string>
+    <string name="gps_status_fair">إشارة GPS: مقبولة</string>
+    <string name="gps_status_poor">إشارة GPS: ضعيفة</string>
+    <string name="gps_status_insufficient">دقة GPS منخفضة جدًا</string>
+    <string name="gps_status_searching">جارٍ البحث عن إشارة GPS…</string>
+    <string name="gps_status_waiting">بانتظار تحديد الموقع…</string>
+    <string name="gps_status_with_accuracy">%1$s (±%2$d م)</string>
+    <string name="platform_wolt">Wolt</string>
+    <string name="platform_efood">eFood</string>
+    <string name="platform_other">أخرى</string>
+    <string name="auto_channel_name">التتبع التلقائي</string>
+    <string name="auto_channel_description">يبقي التتبع التلقائي جاهزًا ويوضح متى يبدأ CourierTrack أو يتوقف تلقائيًا</string>
+    <string name="auto_standby_title">التتبع التلقائي جاهز</string>
+    <string name="auto_standby_text">يبدأ عند اكتشاف العمل في Wolt أو eFood ويتوقف عند انتهاء العمل</string>
+    <string name="auto_standby_work_text">تم اكتشاف العمل في %1$s - جارٍ بدء التتبع…</string>
+    <string name="auto_standby_pending_text">جارٍ إنهاء الجلسة السابقة…</string>
+    <string name="auto_listener_label">اكتشاف العمل في CourierTrack</string>
+</resources>

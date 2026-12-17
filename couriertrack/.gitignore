@@ -1,0 +1,22 @@
+# Build outputs and local secrets
+.gradle/
+build/
+**/build/
+.kotlin/
+local.properties
+*.iml
+.idea/
+keystore.properties
+*.jks
+*.keystore
+
+# Local reference backend runtime state/logs
+backend/node_modules/
+backend/data/store.json
+backend/data/*.log
+backend/data/*.tmp
+backend/data/*.corrupt-*
+
+# Built APK copies (rebuild with Gradle)
+artifacts/*.apk
+*.log

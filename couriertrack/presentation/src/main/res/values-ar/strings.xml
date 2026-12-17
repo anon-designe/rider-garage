@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CourierTrack</string>
+    <string name="splash_tagline">تتبّع مباشر لمواقع مندوبي التوصيل</string>
+
+    <!-- Navigation & common actions -->
+    <string name="nav_dashboard">الرئيسية</string>
+    <string name="nav_history">السجل</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="action_back">رجوع</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_retry">إعادة المحاولة</string>
+    <string name="action_close">إغلاق</string>
+    <string name="action_open_settings">فتح الإعدادات</string>
+    <string name="action_refresh">تحديث</string>
+    <string name="action_decrease">إنقاص</string>
+    <string name="action_increase">زيادة</string>
+    <string name="action_sync_now">مزامنة الآن</string>
+
+    <!-- Login -->
+    <string name="login_welcome">مرحبًا بعودتك</string>
+    <string name="login_subtitle">سجّل الدخول بحساب المندوب لبدء تتبّع جلسات التوصيل الخاصة بك.</string>
+    <string name="login_identifier_label">البريد الإلكتروني أو رقم الهاتف</string>
+    <string name="login_password_label">كلمة المرور</string>
+    <string name="login_remember_me">تذكّرني</string>
+    <string name="login_forgot_password">نسيت كلمة المرور؟</string>
+    <string name="login_forgot_title">إعادة تعيين كلمة المرور</string>
+    <string name="login_forgot_body">تتم إعادة تعيين كلمة المرور عبر منصة التوصيل أو مسؤول التوزيع. يُرجى التواصل معهم لإعادة تعيين كلمة المرور ثم تسجيل الدخول مجددًا.</string>
+    <string name="login_close">إغلاق</string>
+    <string name="login_button">تسجيل الدخول</string>
+    <string name="login_footer_privacy">لا يُشارك موقعك إلا أثناء تفعيل جلسة تتبّع، ويمكنك إيقافها في أي وقت.</string>
+    <string name="login_debug_server">خادم التصحيح: %1$s</string>
+
+    <!-- Platforms -->
+    <string name="platform_name_wolt">Wolt</string>
+    <string name="platform_name_efood">eFood</string>
+    <string name="platform_name_other">أخرى</string>
+
+    <!-- GPS / sync / time labels -->
+    <string name="gps_label_good">جيدة</string>
+    <string name="gps_label_fair">مقبولة</string>
+    <string name="gps_label_poor">ضعيفة</string>
+    <string name="gps_label_insufficient">غير كافية</string>
+    <string name="gps_label_lost">لا توجد إشارة</string>
+    <string name="gps_label_waiting">بانتظار الإشارة</string>
+    <string name="sync_status_synced">تمت المزامنة</string>
+    <string name="sync_status_pending">بانتظار المزامنة</string>
+    <string name="sync_status_local">محلي فقط</string>
+    <string name="time_never">أبدًا</string>
+    <string name="time_just_now">الآن</string>
+    <string name="time_seconds_ago">قبل %1$d ثانية</string>
+    <string name="time_minutes_ago">قبل %1$d دقيقة</string>
+    <string name="time_hours_ago">قبل %1$d ساعة</string>
+    <string name="time_days_ago">قبل %1$d يوم</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_greeting">مرحبًا بعودتك،</string>
+    <string name="dashboard_courier_id">رقم المندوب: %1$s</string>
+    <string name="dashboard_status_not_tracking_title">التتبّع متوقف</string>
+    <string name="dashboard_status_not_tracking_body">ابدأ جلسة لمشاركة موقعك المباشر مع التوزيع أثناء التوصيل.</string>
+    <string name="dashboard_status_active_title">التتبّع نشط</string>
+    <string name="dashboard_status_active_body">يتم إرسال موقعك المباشر إلى التوزيع. يمكنك الإيقاف في أي وقت.</string>
+    <string name="dashboard_status_ending_title">جارٍ إنهاء الجلسة…</string>
+    <string name="dashboard_status_ending_body">توقف جمع الموقع. ننتظر تأكيد الخادم لإنهاء الجلسة، وسيُعاد المحاولة تلقائيًا.</string>
+    <string name="dashboard_start_session">بدء الجلسة</string>
+    <string name="dashboard_end_session">إنهاء الجلسة</string>
+    <string name="dashboard_view_live">عرض التتبّع المباشر</string>
+    <string name="dashboard_gps_label">إشارة GPS</string>
+    <string name="dashboard_internet_label">الإنترنت</string>
+    <string name="dashboard_last_sync_label">آخر إرسال ناجح</string>
+    <string name="dashboard_duration_label">مدة الجلسة</string>
+    <string name="dashboard_platform_label">المنصة</string>
+    <string name="internet_online">متصل</string>
+    <string name="internet_offline">غير متصل</string>
+    <string name="dashboard_platform_card_title">منصة التوصيل</string>
+    <string name="dashboard_platform_card_subtitle">اختر المنصة التي تعمل لصالحها في هذه الجلسة.</string>
+    <string name="dashboard_platform_locked">لا يمكن تغيير المنصة أثناء تفعيل الجلسة.</string>
+    <string name="dashboard_today_title">ملخص اليوم</string>
+    <string name="dashboard_today_sessions">الجلسات المكتملة</string>
+    <string name="dashboard_today_duration">مدة التتبّع</string>
+    <string name="dashboard_today_distance">المسافة</string>
+    <string name="dashboard_pending_points">بانتظار المزامنة: %1$d</string>
+    <string name="dashboard_privacy_note">لا يُشارك الموقع إلا أثناء تفعيل الجلسة. يظهر التتبّع دائمًا في شريط الإشعارات ويمكن إيقافه من التطبيق أو من الإشعار.</string>
+
+    <!-- Consent & permission dialogs -->
+    <string name="consent_title">الموافقة على تتبّع الموقع</string>
+    <string name="consent_body">قبل البدء، يُرجى تأكيد موافقتك على ما يلي:\n\n• أثناء تفعيل الجلسة، يجمع CourierTrack موقع GPS الدقيق لجهازك (الإحداثيات والدقة والسرعة والوقت) وفقًا للفاصل الزمني المحدد في الإعدادات (كل 5 ثوانٍ افتراضيًا).\n\n• يُرسل موقعك إلى خادم CourierTrack ويُشارك مع التوزيع لمتابعة توصيلاتك.\n\n• يظهر إشعار دائم دائمًا أثناء تفعيل التتبّع. يمكنك إيقاف التتبّع في أي وقت من التطبيق أو من الإشعار، ويتوقف الجمع فورًا.\n\n• في حال انقطاع الاتصال، تُحفظ نقاط GPS بأمان على جهازك وتُرسل تلقائيًا عند عودة الاتصال.\n\n• لا يُجمع أي موقع قبل بدء الجلسة أو بعد انتهائها.</string>
+    <string name="consent_confirm">أوافق، ابدأ التتبّع</string>
+    <string name="consent_decline">إلغاء</string>
+
+    <string name="gps_dialog_title">خدمات الموقع متوقفة</string>
+    <string name="gps_dialog_body">شغّل خدمة الموقع (GPS) على جهازك حتى يتمكن CourierTrack من تسجيل موقعك أثناء الجلسة. اختر دقة الموقع \"الدقيق\" في إعدادات الجهاز.</string>
+    <string name="gps_dialog_open">فتح إعدادات الموقع</string>
+
+    <string name="approx_dialog_title">الموقع الدقيق مطلوب</string>
+    <string name="approx_dialog_body">لقد سمحت بالموقع التقريبي فقط. يحتاج CourierTrack إلى موقع GPS الدقيق لتتبّع التوصيلات. افتح إعدادات التطبيق، ثم الأذونات ← الموقع، وفعّل \"استخدام الموقع الدقيق\".</string>
+    <string name="approx_dialog_open">فتح إعدادات التطبيق</string>
+
+    <string name="permission_dialog_title">إذن الموقع مطلوب</string>
+    <string name="permission_dialog_body">يحتاج CourierTrack إلى إذن الموقع لتتبّع جلسة التوصيل. بدون هذا الإذن لا يمكن بدء التتبّع. يمكنك منحه من إعدادات التطبيق ضمن الأذونات ← الموقع.</string>
+
+    <string name="end_dialog_title">إنهاء جلسة التتبّع؟</string>
+    <string name="end_dialog_body">سيتوقف جمع الموقع فورًا وستُغلق الجلسة. سيتم أولًا إرسال أي نقاط لم تُرفع بعد.</string>
+    <string name="end_dialog_confirm">إنهاء الجلسة</string>
+
+    <!-- Active tracking -->
+    <string name="tracking_title">التتبّع المباشر</string>
+    <string name="tracking_status_active">نشط</string>
+    <string name="tracking_status_ending">جارٍ الإنهاء</string>
+    <string name="tracking_started_at">بدأت في %1$s</string>
+    <string name="tracking_lat_label">خط العرض</string>
+    <string name="tracking_lng_label">خط الطول</string>
+    <string name="tracking_accuracy_label">الدقة</string>
+    <string name="tracking_speed_label">السرعة</string>
+    <string name="tracking_duration_label">المدة</string>
+    <string name="tracking_last_sync_label">آخر مزامنة</string>
+    <string name="tracking_queue_label">قائمة الانتظار</string>
+    <string name="tracking_queue_points">%1$d نقطة</string>
+    <string name="tracking_offline_banner">أنت غير متصل. تُحفظ نقاط GPS على هذا الجهاز وستتم مزامنتها تلقائيًا عند عودة الاتصال.</string>
+    <string name="tracking_pending_end_banner">إنهاء الجلسة بانتظار تأكيد الخادم. اضغط \"مزامنة الآن\" لإعادة المحاولة.</string>
+    <string name="tracking_service_stopped_banner">خدمة التتبّع لا تعمل. اضغط استئناف لمواصلة تسجيل موقعك.</string>
+    <string name="tracking_gps_disabled_banner">خدمة الموقع متوقفة على هذا الجهاز. شغّل GPS حتى تُسجَّل النقاط.</string>
+    <string name="tracking_resume_button">استئناف التتبّع</string>
+    <string name="tracking_end_button">إنهاء الجلسة</string>
+    <string name="tracking_confirm_end_button">تأكيد الإنهاء</string>
+    <string name="tracking_map_title">الموقع الحالي</string>
+    <string name="tracking_waiting_title">بانتظار تحديد الموقع…</string>
+    <string name="tracking_waiting_body">سيظهر موقعك هنا فور التقاط إشارة GPS.</string>
+    <string name="tracking_map_placeholder_body">معاينة الخريطة المباشرة (قم بضبط MAPS_API_KEY لتفعيل خرائط Google)</string>
+
+    <!-- Session history -->
+    <string name="history_title">سجل الجلسات</string>
+    <string name="history_loading">جارٍ تحميل الجلسات…</string>
+    <string name="history_empty_title">لا توجد جلسات بعد</string>
+    <string name="history_empty_body">ستظهر جلسات التتبّع هنا بمجرد بدء أول جلسة.</string>
+    <string name="history_cached_banner">يتم عرض الجلسات المحفوظة على هذا الجهاز. اتصل بالإنترنت للتحديث.</string>
+    <string name="history_load_more">تحميل المزيد</string>
+    <string name="history_no_more">لا توجد جلسات أخرى</string>
+    <string name="history_details_title">تفاصيل الجلسة</string>
+    <string name="history_detail_session_id">رقم الجلسة</string>
+    <string name="history_detail_platform">المنصة</string>
+    <string name="history_detail_status">حالة المزامنة</string>
+    <string name="history_detail_started">البداية</string>
+    <string name="history_detail_ended">النهاية</string>
+    <string name="history_detail_duration">المدة</string>
+    <string name="history_detail_distance">المسافة</string>
+    <string name="history_detail_courier">رقم المندوب</string>
+
+    <!-- Settings -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_section_appearance">اللغة والمظهر</string>
+    <string name="settings_language">اللغة</string>
+    <string name="language_system">لغة النظام</string>
+    <string name="language_english">English</string>
+    <string name="language_arabic">العربية</string>
+    <string name="settings_theme">السمة</string>
+    <string name="theme_system">النظام</string>
+    <string name="theme_light">فاتحة</string>
+    <string name="theme_dark">داكنة</string>
+    <string name="settings_section_tracking">التتبّع</string>
+    <string name="settings_interval_title">فاصل التحديث</string>
+    <string name="settings_interval_value">%1$d ثانية</string>
+    <string name="settings_interval_desc">عدد مرات تسجيل موقع GPS أثناء تفعيل الجلسة. القيم الأقل تعطي تتبّعًا أدق لكنها تستهلك بطارية أكثر.</string>
+    <string name="settings_accuracy_title">الحد الأدنى لدقة GPS</string>
+    <string name="settings_accuracy_value">%1$d متر</string>
+    <string name="settings_accuracy_desc">لا تُسجَّل أو تُرسل القراءات التي يتجاوز خطأها التقديري هذه القيمة.</string>
+    <string name="settings_section_account">الحساب</string>
+    <string name="settings_courier_id">رقم المندوب</string>
+    <string name="settings_email">البريد الإلكتروني</string>
+    <string name="settings_phone">الهاتف</string>
+    <string name="settings_logout">تسجيل الخروج</string>
+    <string name="settings_logout_blocked_hint">أنهِ جلسة التتبّع النشطة قبل تسجيل الخروج.</string>
+    <string name="settings_section_device">الجهاز والبطارية</string>
+    <string name="settings_battery_unrestricted">تحسين البطارية متوقف لتطبيق CourierTrack — التتبّع محمي.</string>
+    <string name="settings_battery_optimized">تحسين البطارية مفعّل. قد يوقف Android التتبّع في الخلفية — عطّله لضمان تتبّع موثوق.</string>
+    <string name="settings_battery_open">فتح إعدادات البطارية</string>
+    <string name="settings_battery_guidance_title">نصائح لتتبّع موثوق</string>
+    <string name="settings_battery_guidance_body">• أبقِ خدمة الموقع (GPS) مشغّلة خلال فترة عملك.\n• عطّل تحسين البطارية لتطبيق CourierTrack من إعدادات جهازك.\n• اسمح بالإشعارات حتى يبقى إشعار التتبّع ظاهرًا.\n• بعض الشركات المصنّعة (Xiaomi وHuawei وSamsung وOppo…) تتطلب أيضًا تفعيل \"التشغيل التلقائي\" أو إزالة قيود البطارية للتطبيقات في الخلفية.</string>
+    <string name="settings_section_about">حول التطبيق والشروط</string>
+    <string name="settings_version">الإصدار %1$s</string>
+    <string name="settings_privacy">سياسة الخصوصية</string>
+    <string name="settings_terms">شروط الاستخدام</string>
+    <string name="privacy_dialog_body">يجمع CourierTrack موقع جهازك الدقيق فقط أثناء وجود جلسة تتبّع نشطة: تبدأها أنت بشكل صريح، أو تبدأ تلقائيًا عند ربط حسابك بمعرّف التطبيق (App ID) واكتشاف العمل في Wolt أو eFood. ينتهي التتبّع التلقائي من تلقاء نفسه عند توقف العمل ويمكن إيقافه في أي وقت من الإعدادات.\n\nما نجمعه أثناء الجلسة: إحداثيات GPS، الدقة، السرعة، وقت القراءة، رقم المندوب، منصة التوصيل المختارة، ورقم الجلسة.\n\nكيف نستخدمه: لمشاركة موقعك المباشر مع التوزيع والاحتفاظ بسجل جلسات التوصيل الخاصة بك.\n\nعند انقطاع الاتصال، تُحفظ النقاط على جهازك وتُرفع عند توفر الاتصال. تُرسل البيانات عبر HTTPS، وتُخزَّن شفرة الوصول مشفّرة باستخدام Android Keystore. لا تُكتب كلمات المرور أو سجلات GPS الخام في السجلات أبدًا.\n\nيمكنك إيقاف التتبّع في أي وقت من التطبيق أو من إشعار التتبّع. يؤدي تسجيل الخروج إلى حذف بيانات التتبّع المحلية على الجهاز (النقاط المنتظرة والسجل المخبأ وأي جلسة نشطة).</string>
+    <string name="terms_dialog_body">باستخدامك CourierTrack فإنك توافق على:\n\n• استخدام التطبيق فقط أثناء عملك كمندوب توصيل وامتلاكك الحق في مشاركة موقع عملك مع التوزيع.\n• عند ربط حسابك بمعرّف التطبيق (App ID)، يبدأ التتبّع التلقائي عند اكتشاف العمل في Wolt أو eFood ويتوقف عند انتهاء العمل؛ أوقفه من الإعدادات أو سجّل الخروج عندما لا تكون في العمل.\n• ابدأ أو أنهِ الجلسة اليدوية لأغراض العمل فقط، وأنهِها عند انتهاء فترة عملك أو جولة التوصيل.\n• الحفاظ على أمان جهازك وخدمات الموقع وبيانات حسابك.\n• عدم استخدام التطبيق لتتبّع شخص آخر أو مشاركة الموقع دون موافقته.\n\nيُقدَّم التطبيق \"كما هو\" لعمليات التوصيل. يعتمد التتبّع على نظام GPS في الجهاز وتوفر الشبكة وقيود الخلفية في Android. واجهة الخادم المستخدمة في هذا الإصدار مؤقتة وقابلة للتغيير.</string>
+
+    <!-- Feedback messages -->
+    <string name="session_ended_message">تم إنهاء الجلسة بنجاح.</string>
+    <string name="session_end_pending_message">تم حفظ إنهاء الجلسة على هذا الجهاز وسيُؤكَّد مع الخادم تلقائيًا.</string>
+    <string name="tracking_resuming_message">تم استئناف التتبّع.</string>
+    <string name="sync_complete_message">اكتملت المزامنة.</string>
+    <string name="settings_end_session_before_logout">أنهِ جلسة التتبّع النشطة قبل تسجيل الخروج.</string>
+
+    <!-- Errors -->
+    <string name="error_invalid_credentials">البريد الإلكتروني/الهاتف أو كلمة المرور غير صحيحة.</string>
+    <string name="error_validation">بعض البيانات المدخلة غير صالحة.</string>
+    <string name="error_unauthorized">انتهت صلاحية جلستك. يُرجى تسجيل الدخول مجددًا.</string>
+    <string name="error_token_expired">انتهت صلاحية جلستك. يُرجى تسجيل الدخول مجددًا.</string>
+    <string name="error_network_unavailable">لا يوجد اتصال بالإنترنت. تحقق من اتصالك وحاول مجددًا.</string>
+    <string name="error_backend_unavailable">خدمة التتبّع غير متاحة مؤقتًا. حاول مجددًا بعد قليل.</string>
+    <string name="error_server">حدث خطأ في الخادم. حاول مجددًا.</string>
+    <string name="error_session_already_active">توجد جلسة تتبّع نشطة بالفعل.</string>
+    <string name="error_session_expired">انتهت صلاحية جلسة التتبّع هذه على الخادم.</string>
+    <string name="error_login_required">يُرجى تسجيل الدخول للمتابعة.</string>
+    <string name="error_location_permission_denied">إذن الموقع مطلوب للتتبّع.</string>
+    <string name="error_approximate_location_only">إذن الموقع الدقيق مطلوب للتتبّع.</string>
+    <string name="error_gps_disabled">خدمة الموقع (GPS) متوقفة على هذا الجهاز.</string>
+    <string name="error_insufficient_accuracy">بانتظار إشارة GPS أدق…</string>
+    <string name="error_invalid_location">تم رفض بيانات موقع غير صالحة.</string>
+    <string name="error_foreground_service_start_failed">تعذّر على Android تشغيل خدمة التتبّع. حاول مجددًا من التطبيق.</string>
+    <string name="error_location_transmission_failed">تعذّر إرسال الموقع إلى الخادم.</string>
+    <string name="error_no_active_session">لا توجد جلسة تتبّع نشطة.</string>
+    <string name="error_unknown">حدث خطأ ما. حاول مجددًا.</string>
+    <string name="error_identifier_empty">يُرجى إدخال البريد الإلكتروني أو رقم الهاتف.</string>
+    <string name="error_identifier_invalid">أدخل بريدًا إلكترونيًا أو رقم هاتف صالحًا.</string>
+    <string name="error_password_empty">يُرجى إدخال كلمة المرور.</string>
+    <string name="error_password_short">يجب أن تكون كلمة المرور 6 أحرف على الأقل.</string>
+    <string name="error_invalid_interval">يجب أن يكون فاصل التحديث بين 5 و60 ثانية.</string>
+    <string name="error_invalid_accuracy">يجب أن تكون الدقة الدنيا بين 10 و500 متر.</string>
+    <string name="error_driver_not_found">لم يتم العثور على مندوب بهذا المعرّف. تحقق من معرّف Wolt/eFood في ملفك الشخصي على Rider Garage وحاول مجددًا.</string>
+    <string name="error_app_id_empty">يُرجى إدخال معرّف Wolt/eFood.</string>
+    <string name="error_app_id_invalid">يجب أن يتكون المعرّف من 2 إلى 40 حرفًا أو رقمًا أو نقطة أو شرطة أو شرطة سفلية.</string>
+
+    <!-- App ID linking & automatic work-triggered tracking -->
+    <string name="login_link_title">اربط حساب المندوب</string>
+    <string name="login_link_subtitle">أدخل معرّف Wolt أو eFood (App ID) الموجود في ملفك الشخصي على Rider Garage. لا حاجة للبريد الإلكتروني أو كلمة المرور.</string>
+    <string name="login_app_id_label">معرّف Wolt / eFood</string>
+    <string name="login_app_id_placeholder">مثال: 9874562</string>
+    <string name="login_app_id_helper">تجده في ملف المندوب على Rider Garage (مثل 9874562).</string>
+    <string name="login_pair_button">ربط وتفعيل التتبّع التلقائي</string>
+    <string name="login_switch_to_password">تسجيل الدخول بالبريد الإلكتروني وكلمة المرور بدلًا من ذلك</string>
+    <string name="login_switch_to_app_id">الربط بمعرّف Wolt / eFood بدلًا من ذلك</string>
+    <string name="login_auto_note">بعد الربط، يبدأ CourierTrack تلقائيًا عند اكتشاف عملك في Wolt أو eFood ويتوقف عند انتهاء العمل. سنرشدك إلى الأذونات المطلوبة بعد ذلك.</string>
+    <string name="login_footer_privacy_auto">يشارك التتبّع التلقائي موقعك فقط أثناء اكتشاف العمل في Wolt/eFood. يمكنك إيقافه أو تسجيل الخروج في أي وقت من الإعدادات.</string>
+    <string name="auto_consent_note">بربط معرّف التطبيق فإنك توافق على أن يسجّل CourierTrack موقعك ويشاركه تلقائيًا أثناء اكتشاف العمل في Wolt/eFood. يمكن إيقاف التتبّع التلقائي في أي وقت من الإعدادات أو بتسجيل الخروج.</string>
+    <string name="auto_status_ready_title">التتبّع التلقائي جاهز</string>
+    <string name="auto_status_ready_body">بانتظار العمل في Wolt أو eFood. افتح تطبيق العمل وكن متصلًا - يبدأ التتبّع من تلقاء نفسه.</string>
+    <string name="auto_status_work_pending_title">تم اكتشاف العمل</string>
+    <string name="auto_status_work_pending_body">جارٍ فتح جلسة تتبّع لـ %1$s. إذا كنت غير متصل فستبدأ تلقائيًا عند عودة الاتصال.</string>
+    <string name="auto_status_active_title">التتبّع التلقائي نشط</string>
+    <string name="auto_status_active_body">تم اكتشاف العمل في %1$s. يُشارك موقع GPS مع التوزيع حتى لا يُكتشف مزيد من العمل.</string>
+    <string name="auto_status_ending_body">لم يُكتشف عمل. توقف جمع الموقع، ويجري تأكيد إنهاء الجلسة مع الخادم تلقائيًا.</string>
+    <string name="auto_status_idle_countdown">ينتهي تلقائيًا خلال %1$s إذا لم يُكتشف عمل</string>
+    <string name="auto_status_paused_title">التتبّع التلقائي متوقف مؤقتًا</string>
+    <string name="auto_status_paused_body">خدمة الاستعداد لا تعمل. افتح التطبيق أو اضغط أدناه لإعادة تشغيلها.</string>
+    <string name="auto_status_off_title">التتبّع التلقائي متوقف</string>
+    <string name="auto_status_off_body">فعّله من الإعدادات للتتبّع تلقائيًا أثناء عملك في Wolt أو eFood.</string>
+    <string name="auto_action_rearm">بدء التتبّع التلقائي</string>
+    <string name="auto_action_open_settings">فتح الإعدادات</string>
+    <string name="auto_last_started">آخر بدء: %1$s</string>
+    <string name="auto_last_ended">آخر انتهاء: %1$s</string>
+    <string name="auto_error_retrying">تعذّر فتح الجلسة بعد. تتم إعادة المحاولة تلقائيًا.</string>
+    <string name="auto_setup_title">أكمل إعداد التتبّع التلقائي</string>
+    <string name="auto_setup_subtitle">يحتاج CourierTrack إلى هذه الأذونات لمعرفة متى يبدأ العمل في Wolt/eFood ومتى ينتهي. بعد منحها جميعًا سيتسلّح التتبّع تلقائيًا.</string>
+    <string name="auto_setup_location_title">الموقع الدقيق</string>
+    <string name="auto_setup_location_desc">مطلوب لتسجيل GPS أثناء التتبّع.</string>
+    <string name="auto_setup_gps_title">خدمة الموقع (GPS) مفعّلة</string>
+    <string name="auto_setup_gps_desc">شغّل موقع الجهاز حتى يمكن تسجيل القراءات.</string>
+    <string name="auto_setup_notifications_title">الإشعارات</string>
+    <string name="auto_setup_notifications_desc">تعرض إشعار حالة التتبّع الدائم.</string>
+    <string name="auto_setup_listener_title">الوصول إلى الإشعارات</string>
+    <string name="auto_setup_listener_desc">يكتشف إشعارات اتصال Wolt/eFood والطلبات (وجود الإشعار فقط، ولا يُخزَّن المحتوى أبدًا).</string>
+    <string name="auto_setup_usage_title">الوصول إلى الاستخدام</string>
+    <string name="auto_setup_usage_desc">يكتشف فتح Wolt أو eFood في الواجهة الأمامية.</string>
+    <string name="auto_setup_battery_title">إيقاف تحسين البطارية</string>
+    <string name="auto_setup_battery_desc">مستحسن حتى لا يوقف Android اكتشاف العمل.</string>
+    <string name="auto_setup_grant">السماح</string>
+    <string name="auto_setup_open">فتح</string>
+    <string name="auto_setup_optional">مستحسن</string>
+    <string name="platform_auto">تلقائي</string>
+    <string name="auto_rearm_requested">جارٍ تشغيل التتبّع التلقائي. أبقِ التطبيق مفتوحًا لحظة.</string>
+    <string name="tracking_auto_managed_banner">التتبّع التلقائي يدير هذه الجلسة. تنتهي تلقائيًا عند توقف العمل في Wolt/eFood.</string>
+    <string name="settings_section_auto">التتبّع التلقائي</string>
+    <string name="settings_auto_toggle_title">تتبّع تلقائي عند اكتشاف العمل</string>
+    <string name="settings_auto_toggle_desc">يبدأ جلسة تتبّع عند اكتشاف العمل في Wolt/eFood وينهيها عند توقف العمل. لا حاجة للبدء أو الإيقاف اليدوي.</string>
+    <string name="settings_app_id">معرّف التطبيق المرتبط</string>
+    <string name="settings_auto_armed">خدمة الاستعداد: تعمل</string>
+    <string name="settings_auto_not_armed">خدمة الاستعداد: لا تعمل (افتح التطبيق لإعادة التسلّح)</string>
+    <string name="settings_auto_work">العمل المكتشف: %1$s</string>
+    <string name="settings_auto_waiting">العمل المكتشف: لا يوجد</string>
+    <string name="settings_auto_note">يحتاج التتبّع التلقائي إلى الوصول إلى الإشعارات والاستخدام والموقع الدقيق والإشعارات. أكمل قائمة الإعداد في الصفحة الرئيسية.</string>
+    <string name="settings_logout_auto_note">تسجيل الخروج يوقف التتبّع التلقائي وينهي الجلسة النشطة.</string>
+
+    <!-- Debug-only connection settings -->
+    <string name="settings_section_connection_debug">الاتصال (وضع التصحيح)</string>
+    <string name="settings_api_base_url_label">عنوان خادم الـ API</string>
+    <string name="settings_api_base_url_desc">في نسخ التصحيح يمكن توجيه التطبيق إلى الخادم المحلي المرفق: http://10.0.2.2:8787/ على محاكي Android، أو http://&lt;عنوان-جهازك&gt;:8787/ على هاتف متصل بنفس شبكة Wi-Fi. تتطلب نسخ الإصدار HTTPS دائمًا.</string>
+    <string name="settings_api_base_url_active_default">النشط: %1$s (الافتراضي للبناء)</string>
+    <string name="settings_api_base_url_active_override">النشط: %1$s (تجاوز محفوظ)</string>
+    <string name="action_save">حفظ</string>
+    <string name="action_reset">إعادة تعيين</string>
+    <string name="settings_api_base_url_saved">تم حفظ عنوان الخادم. ستستخدمه الطلبات الجديدة فورًا.</string>
+    <string name="settings_api_base_url_reset">تمت إعادة عنوان الخادم إلى الافتراضي للبناء.</string>
+    <string name="settings_api_base_url_invalid">رابط غير صالح. استخدم http:// أو https:// مع اسم مضيف صالح (يُسمح بـ HTTP فقط للمضيفات المحلية أو الشبكة المحلية في نسخ التصحيح).</string>
+</resources>

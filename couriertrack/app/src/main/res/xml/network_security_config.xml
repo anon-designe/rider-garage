@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Strict release/default network security config: no cleartext HTTP at all.
+  Debug builds override this file with app/src/debug/res/xml/network_security_config.xml so the
+  debug APK can reach the bundled local backend (emulator host / LAN PC) over HTTP.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

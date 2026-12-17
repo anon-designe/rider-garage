@@ -1,0 +1,27 @@
+<resources>
+    <string name="tracking_channel_name">Live tracking</string>
+    <string name="tracking_channel_description">Shows an ongoing notification while GPS tracking is active</string>
+    <string name="tracking_notification_title">CourierTrack</string>
+    <string name="tracking_notification_starting">Starting GPS tracking…</string>
+    <string name="tracking_notification_text">Tracking active • %1$s</string>
+    <string name="tracking_notification_big_text">%1$s • %2$s</string>
+    <string name="tracking_notification_open">Open app</string>
+    <string name="tracking_notification_stop">Stop tracking</string>
+    <string name="gps_status_good">GPS signal: Good</string>
+    <string name="gps_status_fair">GPS signal: Fair</string>
+    <string name="gps_status_poor">GPS signal: Weak</string>
+    <string name="gps_status_insufficient">GPS accuracy too low</string>
+    <string name="gps_status_searching">Searching for GPS signal…</string>
+    <string name="gps_status_waiting">Waiting for GPS fix…</string>
+    <string name="gps_status_with_accuracy">%1$s (±%2$d m)</string>
+    <string name="platform_wolt">Wolt</string>
+    <string name="platform_efood">eFood</string>
+    <string name="platform_other">Other</string>
+    <string name="auto_channel_name">Auto-tracking</string>
+    <string name="auto_channel_description">Keeps auto-tracking ready and shows when CourierTrack starts or stops automatically</string>
+    <string name="auto_standby_title">Auto-tracking ready</string>
+    <string name="auto_standby_text">Starts when Wolt or eFood work is detected and stops when work ends</string>
+    <string name="auto_standby_work_text">Work detected in %1$s - starting tracking…</string>
+    <string name="auto_standby_pending_text">Finishing the previous session…</string>
+    <string name="auto_listener_label">CourierTrack work detection</string>
+</resources>

@@ -1,0 +1,15 @@
+{
+  "name": "couriertrack-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Self-contained local/dev backend for the CourierTrack Android app (implements the provisional /api/auth and /api/tracking contract). Zero npm dependencies.",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node smoke-test.mjs",
+    "reset": "node reset.mjs"
+  }
+}
