@@ -63,6 +63,35 @@ function getMarkerTone(marker: LiveDriverMarker): "active" | "inside" | "stale" 
   return marker.isOutside ? "active" : "inside";
 }
 
+type GpsSignal = {
+  level: 0 | 1 | 2 | 3 | 4;
+  label: string;
+  tone: "stale" | "weak" | "fair" | "good" | "excellent";
+};
+
+/** GPS quality from the fix accuracy and freshness reported by the driver app. */
+function getGpsSignal(marker: LiveDriverMarker): GpsSignal {
+  if (marker.stale) return { level: 0, label: "No signal", tone: "stale" };
+
+  const accuracy = marker.accuracy;
+  if (accuracy === undefined || accuracy === null || !Number.isFinite(accuracy)) {
+    return { level: 3, label: "Good", tone: "good" };
+  }
+  if (accuracy <= 10) return { level: 4, label: "Excellent", tone: "excellent" };
+  if (accuracy <= 25) return { level: 3, label: "Good", tone: "good" };
+  if (accuracy <= 60) return { level: 2, label: "Fair", tone: "fair" };
+  return { level: 1, label: "Weak", tone: "weak" };
+}
+
+function createSignalBars(level: GpsSignal["level"]): HTMLElement {
+  const bars = el("span", "rg-pop__signal-bars");
+  bars.setAttribute("aria-hidden", "true");
+  for (let bar = 1; bar <= 4; bar += 1) {
+    bars.append(el("span", `rg-pop__signal-bar${bar <= level ? " is-on" : ""}`));
+  }
+  return bars;
+}
+
 function createMarkerIcon(marker: LiveDriverMarker): L.DivIcon {
   const tone = getMarkerTone(marker);
   const color = tone === "active" ? "#059669" : tone === "stale" ? "#d97706" : "#0d9488";
@@ -120,12 +149,16 @@ function createPopupElement(
     body.append(row);
   };
 
-  const statusText = marker.stale
-    ? "GPS signal stale"
-    : marker.isOutside
-      ? "On shift · Outside"
-      : "In garage · Inside";
-  addRow("Status", statusText, `rg-pop__value--${tone}`);
+  const signal = getGpsSignal(marker);
+  const signalRow = el("div", "rg-pop__row");
+  const signalValue = el("span", `rg-pop__value rg-pop__value--${signal.tone} rg-pop__signal`);
+  signalValue.title = `GPS signal: ${signal.label}${
+    marker.accuracy !== undefined && marker.accuracy !== null ? ` (±${Math.round(marker.accuracy)} m)` : ""
+  }`;
+  signalValue.append(createSignalBars(signal.level), el("span", "rg-pop__signal-label", signal.label));
+  signalRow.append(el("span", "rg-pop__label", "GPS signal"), signalValue);
+  body.append(signalRow);
+
   addRow("Bike", marker.bikePlate || "Not assigned");
   if (marker.phone) addRow("Phone", marker.phone);
 
