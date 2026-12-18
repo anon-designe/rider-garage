@@ -28,14 +28,16 @@
 - Endpoint paths are relative to the base URL, so a reverse-proxy path prefix is preserved.
 
 > **Hosted backend:** the Vercel project serves the same endpoints from
-> `src/app/api/auth/{login,pair,refresh}`, `src/app/api/tracking/...` and `/health` (implemented in
+> `src/app/api/auth/{login,pair,refresh}`, `src/app/api/automation/event`,
+> `src/app/api/tracking/...` and `/health` (implemented in
 > `src/lib/couriertrack/backend.ts`, state under the Firebase RTDB `couriertrack` node). Tokens are
 > opaque 256-bit random values stored only as SHA-256 hashes; password hashes never leave the
 > server. Live locations are mirrored to `drivers/{courierId}/location` for the website map.
 >
 > **Local reference:** `couriertrack/backend/` (`server.mjs`, zero npm dependencies) implements the
 > same contract for offline development and tests; it uses a local JSON file and HS256 JWTs.
-> `npm test` in that folder runs 15 end-to-end checks (including App ID pairing against a mock
+> `npm test` in that folder runs 17 end-to-end checks (including App ID pairing and no-app
+> automation against a mock
 > Firebase driver database). The Android app defaults to the hosted Vercel backend; point a debug
 > build at the local server only when developing offline.
 
@@ -141,6 +143,30 @@ the paired session (Keystore-encrypted tokens), because automatic tracking must 
 Request: `{ "refresh_token": "<refresh-token>" }`
 Response: same token fields as login (at minimum `access_token`, optionally a rotated
 `refresh_token`/`expires_in`).
+
+### `POST /api/automation/event` (no-app clients — iOS Shortcuts / Android MacroDroid)
+
+A single-call alternative for riders who use automation apps instead of the CourierTrack APK.
+It identifies the driver by the App ID + phone already stored in Rider Garage, issues a short-lived
+token internally, then reuses the normal tracking handlers — so sessions and locations land in the
+same place as Android/iPhone app traffic. The setup page is at `/automation`.
+
+Common fields: `app_id`, `phone` (country prefix tolerated), `device_id` (optional label),
+and `event`:
+
+| `event` | Extra fields | Effect |
+|---|---|---|
+| `start` | `platform` (`WOLT`/`EFOOD`/`OTHER`) | Starts a session |
+| `location` / `ping` | `latitude`, `longitude`, `accuracy`, optional `speed`, `bearing`, `altitude`, `timestamp` | Adds a fix to the active session |
+| `end` / `stop` | optional `session_id` | Ends the active session |
+
+`session_id` is optional for `location`/`end`; the active session is looked up automatically.
+Errors: `422` for missing/invalid fields, `404` when no driver matches App ID + phone, `409` when
+there is no active session to update.
+
+> **Security caveat:** App ID + phone is a weak shared identifier — anyone who knows both can
+> report tracking for that driver. Intended for a trusted fleet only; replace with a per-driver
+> one-time secret before any wider rollout. The setup page displays the same warning.
 
 ### `POST /api/tracking/sessions/start`
 

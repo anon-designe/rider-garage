@@ -34,7 +34,7 @@ cd backend
 npm test
 ```
 
-Starts `server.mjs` on a random port with a temporary data directory and runs 15 end-to-end checks
+Starts `server.mjs` on a random port with a temporary data directory and runs 17 end-to-end checks
 against the provisional contract: health, 404 JSON, login validation by email/phone, refresh-token
 rotation/reuse rejection, bearer enforcement, session start + single-active-session 409, location
 validation (422/410), accepted locations updating point count/distance, cross-courier 403,
@@ -253,7 +253,7 @@ must be validated manually on a physical phone (and adapted in `WorkAppPackages`
 
 - Real-backend confirmation of routes, status codes and JSON envelopes for the **production**
   backend (contract is provisional — see `docs/API_CONTRACT.md`). The bundled `backend/` is a
-  reference implementation of the same contract and passes its own 15-check smoke test, and all
+  reference implementation of the same contract and passes its own 17-check smoke test, and all
   sync/end flows are covered by pure-Kotlin unit tests, but no production server was available in
   this environment and no emulator/device was attached to run the APK interactively.
 - Physical GPS accuracy, OEM battery-kill behaviour and Google Maps rendering need real hardware

@@ -7,8 +7,10 @@ existing Firebase Realtime Database. Nothing needs to run on a courier's or mana
 
 - **Website + API**: `https://rider-garage-anon-s-projects4.vercel.app/`
   - Next.js route handlers live in `rider-garage/src/app/api/` (`auth/login`, `auth/pair`,
-    `auth/refresh`, `tracking/location`, `tracking/sessions`, `tracking/sessions/start`,
-    `tracking/sessions/end`) and `src/app/health/route.ts`.
+    `auth/refresh`, `automation/event`, `tracking/location`, `tracking/sessions`,
+    `tracking/sessions/start`, `tracking/sessions/end`) and `src/app/health/route.ts`.
+  - No-app setup page: `/automation` — generates the App ID + phone identity and ready-to-copy
+    request bodies for iOS Shortcuts and Android MacroDroid.
   - Shared implementation: `src/lib/couriertrack/backend.ts` (Node runtime, no extra npm packages).
   - Deploy flow: every push to `main` on GitHub (`anon-designe/rider-garage`) triggers the Vercel
     production deployment automatically. No local process or tunnel is involved.
@@ -49,6 +51,28 @@ permissions/access, and tracking starts/stops automatically with Wolt/eFood work
 
 For local development against `couriertrack/backend/server.mjs`, override a debug build with
 `-PCOURIERTRACK_DEBUG_API_BASE_URL=http://10.0.2.2:8787/` or in **Settings → Connection (debug)**.
+
+## No-app automations (Android and iPhone)
+
+Riders who cannot install the APK use the same hosted API through one call:
+`POST /api/automation/event`. The driver is identified by the App ID + phone already on their
+Rider Garage profile, so there is no token to store or refresh in the automation app.
+
+- **Setup**: open `/automation` on the website, confirm App ID/phone/device label, and copy the
+  endpoint and the three request bodies (`start`, `location`, `end`).
+- **iPhone — Shortcuts**: personal automations on *When App is Opened* (Wolt/eFood) → `start`,
+  on a notification from those apps → `Get Current Location` + `location`, and on *When App is
+  Closed* → `end`. Set them to *Run Immediately*.
+- **Android — MacroDroid/Automate**: a macro on *Notification Received* from Wolt/eFood → `start`
+  + `location`, and one on *Application Closed* → `end`. Grant notification/location access and
+  exempt the automation app from battery optimisation.
+- GPS is event-based (a point per trigger) rather than continuous; a periodic timer can add
+  extra `location` points while working. Both paths write to the same RTDB location node, so the
+  dashboard map and GPS-signal indicator treat them identically.
+
+> **Security caveat:** App ID + phone is a weak shared identifier. Use this only for a trusted
+> fleet and replace it with a per-driver one-time secret before wider rollout (see
+> `API_CONTRACT.md`).
 
 ## Operational / security notes
 

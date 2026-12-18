@@ -34,7 +34,7 @@ dependencies):
 ```powershell
 cd couriertrack\backend
 node server.mjs      # http://localhost:8787/ on the PC, http://10.0.2.2:8787/ from the emulator
-npm test             # 15 end-to-end smoke checks against a throwaway server instance
+npm test             # 17 end-to-end smoke checks against a throwaway server instance
 ```
 
 Base URL defaults by build type (see `network/build.gradle.kts`, validated by
@@ -107,7 +107,7 @@ Build and verify (what was executed for this deliverable):
    `https://rider-garage-anon-s-projects4.vercel.app/` backend; local dev can override the debug URL).
 2. `:common:test :network:testDebugUnitTest :tracking:testDebugUnitTest :data:testDebugUnitTest`
    — 25 + 16 + 14 + 22 tests (77 total), all passing.
-3. `cd backend; node smoke-test.mjs` — 15 end-to-end backend smoke checks passing (the bundled
+3. `cd backend; node smoke-test.mjs` — 17 end-to-end backend smoke checks passing (the bundled
    backend now includes provisional App ID pairing, `POST /api/auth/pair`).
 4. `:app:lintDebug` — 0 errors, 67 warnings (66 "newer version available" notices plus one
    `ObsoleteSdkInt` notice for `mipmap-anydpi-v26`, which is kept because AAPT rejects adaptive

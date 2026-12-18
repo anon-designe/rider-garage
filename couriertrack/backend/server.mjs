@@ -6,6 +6,7 @@
  *   POST /api/auth/login
  *   POST /api/auth/pair       (App ID pairing using the Rider Garage drivers list)
  *   POST /api/auth/refresh
+ *   POST /api/automation/event  (single call for Shortcuts / MacroDroid, no-app clients)
  *   POST /api/tracking/sessions/start
  *   POST /api/tracking/location
  *   POST /api/tracking/sessions/end
@@ -25,6 +26,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -306,6 +308,13 @@ function normalizeIdentifier(value) {
 
 function normalizePhone(value) {
   return typeof value === "string" ? value.replace(/[\s\-().]/g, "") : "";
+}
+
+/** Phone comparison that tolerates a leading country code (e.g. +30) on either side. */
+function phonesMatch(a, b) {
+  const left = typeof a === "string" ? a.replace(/\D/g, "") : "";
+  const right = typeof b === "string" ? b.replace(/\D/g, "") : "";
+  return Boolean(left && right) && (left === right || left.endsWith(right) || right.endsWith(left));
 }
 
 function findUserByIdentifier(identifier) {
@@ -759,6 +768,105 @@ async function handleEndSession(req, res) {
   });
 }
 
+/**
+ * Single entry point for no-app automations (iOS Shortcuts / Android MacroDroid).
+ * Identifies the driver by App ID + phone from the Rider Garage driver list, then
+ * reuses the normal tracking handlers internally so the stored data is identical.
+ */
+async function handleAutomationEvent(req, res) {
+  const body = await readJson(req);
+  const appId = typeof body.app_id === "string" ? body.app_id.trim() : "";
+  const phoneRaw = typeof body.phone === "string" ? body.phone.trim() : "";
+  if (!appId || !phoneRaw) return fail(res, 422, "app_id and phone are required");
+
+  const drivers = await listDriversInFirebase();
+  const driver = drivers.find(
+    (candidate) =>
+      String(candidate.appId || "").trim() === appId &&
+      phonesMatch(candidate.phone, phoneRaw),
+  );
+  if (!driver) return fail(res, 404, "No Rider Garage driver matches this App ID and phone");
+
+  let user = db.users.find((candidate) => candidate.id === driver.id) || null;
+  if (!user) {
+    user = {
+      id: driver.id,
+      name: driver.name || driver.id,
+      email: null,
+      phone: driver.phone || null,
+      vehicle: null,
+      appId: driver.appId,
+      passwordHash: null,
+    };
+    db.users.push(user);
+  } else {
+    user.appId = driver.appId;
+    if (driver.name) user.name = driver.name;
+    if (driver.phone) user.phone = driver.phone;
+  }
+  saveDb(db);
+
+  const event = String(body.event || "").trim().toLowerCase();
+  const deviceId =
+    typeof body.device_id === "string" && body.device_id.trim()
+      ? body.device_id.trim()
+      : `automation-${driver.id}`;
+
+  function internalCall(payload) {
+    const token = issueAccessToken(user);
+    const fakeReq = new Readable({ read() {} });
+    fakeReq.headers = { authorization: `Bearer ${token}` };
+    fakeReq.push(JSON.stringify(payload));
+    fakeReq.push(null);
+    const captured = {};
+    const fakeRes = {
+      writeHead(status, headers) {
+        captured.status = status;
+        captured.headers = headers;
+      },
+      end(payload) {
+        captured.body = payload ? JSON.parse(payload) : null;
+      },
+    };
+    return { fakeReq, fakeRes, captured };
+  }
+
+  let call;
+  let handler;
+  if (event === "start") {
+    call = internalCall({ platform: body.platform ?? "WOLT", device_id: deviceId });
+    handler = handleStartSession;
+  } else if (event === "location" || event === "ping") {
+    const explicit = typeof body.session_id === "string" ? body.session_id.trim() : "";
+    const active = db.sessions.find((s) => s.courierId === user.id && !s.endedAtMs);
+    const sessionId = explicit || (active ? active.id : "");
+    if (!sessionId) return fail(res, 409, "No active tracking session for this driver");
+    call = internalCall({
+      session_id: sessionId,
+      latitude: body.latitude,
+      longitude: body.longitude,
+      accuracy: body.accuracy,
+      speed: body.speed,
+      bearing: body.bearing,
+      altitude: body.altitude,
+      timestamp: body.timestamp,
+    });
+    handler = handleLocation;
+  } else if (event === "end" || event === "stop") {
+    const explicit = typeof body.session_id === "string" ? body.session_id.trim() : "";
+    const active = db.sessions.find((s) => s.courierId === user.id && !s.endedAtMs);
+    const sessionId = explicit || (active ? active.id : "");
+    if (!sessionId) return fail(res, 409, "No active tracking session for this driver");
+    call = internalCall({ session_id: sessionId });
+    handler = handleEndSession;
+  } else {
+    return fail(res, 422, "event must be start, location/ping or end/stop");
+  }
+
+  await handler(call.fakeReq, call.fakeRes);
+  sendJson(res, call.captured.status || 200, call.captured.body);
+}
+
 function handleListSessions(req, res, url) {
   const user = authenticate(req, res);
   if (!user) return;
@@ -855,6 +963,8 @@ const server = http.createServer(async (req, res) => {
       await handleAutoLink(req, res);
     } else if (method === "POST" && pathname === "/api/auth/refresh") {
       await handleRefresh(req, res);
+    } else if (method === "POST" && pathname === "/api/automation/event") {
+      await handleAutomationEvent(req, res);
     } else if (method === "POST" && pathname === "/api/tracking/sessions/start") {
       await handleStartSession(req, res);
     } else if (method === "POST" && pathname === "/api/tracking/location") {
