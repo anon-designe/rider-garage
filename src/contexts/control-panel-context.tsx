@@ -78,6 +78,8 @@ type ControlPanelContextValue = {
   garages: Garage[];
   deliveryCategories: DeliveryCategory[];
   loading: boolean;
+  /** Re-reads users, garages and categories (used by the dashboard Refresh button). */
+  refresh: () => Promise<void>;
   addUser: (user: Omit<User, "id">, customId?: string) => Promise<string>;
   updateUser: (id: string, changes: Partial<Omit<User, "id">>) => Promise<void>;
   changeUserId: (oldId: string, newId: string) => Promise<void>;
@@ -158,6 +160,23 @@ export function ControlPanelProvider({ children }: { children: ReactNode }) {
       unsubGarages();
       unsubDeliveryCategories();
     };
+  }, []);
+
+  const refresh = useCallback(async () => {
+    const [usersSnap, garagesSnap, categoriesSnap] = await Promise.all([
+      get(ref(db, "users")),
+      get(ref(db, "garages")),
+      get(ref(db, "deliveryCategories")),
+    ]);
+
+    const usersData = usersSnap.val() as Record<string, Omit<User, "id">> | null;
+    const garagesData = garagesSnap.val() as Record<string, Omit<Garage, "id">> | null;
+    const categoriesData = categoriesSnap.val() as Record<string, Omit<DeliveryCategory, "id">> | null;
+
+    setUsers(usersData ? Object.entries(usersData).map(([id, u]) => ({ ...u, id })) : []);
+    setGarages(garagesData ? Object.entries(garagesData).map(([id, g]) => ({ ...g, id })) : []);
+    setDeliveryCategories(categoriesData ? Object.entries(categoriesData).map(([id, c]) => ({ ...c, id })) : []);
+    setLoading(false);
   }, []);
 
   /* ── Users CRUD ── */
@@ -311,7 +330,7 @@ export function ControlPanelProvider({ children }: { children: ReactNode }) {
   return (
     <ControlPanelContext.Provider
       value={{
-        users, garages, deliveryCategories, loading,
+        users, garages, deliveryCategories, loading, refresh,
         addUser, updateUser, changeUserId, deleteUser,
         addGarage, updateGarage, changeGarageId, deleteGarage,
         addDeliveryCategory, updateDeliveryCategory, changeDeliveryCategoryId, deleteDeliveryCategory,
@@ -332,8 +351,8 @@ export function useUsers() {
 export function useGarages() {
   const ctx = useContext(ControlPanelContext);
   if (!ctx) throw new Error("useGarages must be used within ControlPanelProvider");
-  const { garages, loading, addGarage, updateGarage, changeGarageId, deleteGarage } = ctx;
-  return { garages, loading, addGarage, updateGarage, changeGarageId, deleteGarage };
+  const { garages, loading, refresh, addGarage, updateGarage, changeGarageId, deleteGarage } = ctx;
+  return { garages, loading, refresh, addGarage, updateGarage, changeGarageId, deleteGarage };
 }
 
 export function useDeliveryCategories() {

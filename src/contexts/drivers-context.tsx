@@ -32,6 +32,8 @@ function generateDriverId(existingIds: string[]): string {
 type DriversContextValue = {
   drivers: Driver[];
   loading: boolean;
+  /** Re-reads the drivers node from Firebase (used by the dashboard Refresh button). */
+  refresh: () => Promise<void>;
   addDriver: (driver: Omit<Driver, "id">, customId?: string) => Promise<string>;
   updateDriver: (id: string, changes: Partial<Omit<Driver, "id">>) => Promise<void>;
   changeDriverId: (oldId: string, newId: string) => Promise<void>;
@@ -52,6 +54,13 @@ export function DriversProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     });
     return () => unsub();
+  }, []);
+
+  const refresh = useCallback(async () => {
+    const snap = await get(ref(db, "drivers"));
+    const data = snap.val() as Record<string, Omit<Driver, "id">> | null;
+    setDrivers(data ? Object.entries(data).map(([id, d]) => ({ ...d, id })) : []);
+    setLoading(false);
   }, []);
 
   const addDriver = useCallback(async (driver: Omit<Driver, "id">, customId?: string): Promise<string> => {
@@ -113,7 +122,7 @@ export function DriversProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <DriversContext.Provider value={{ drivers, loading, addDriver, updateDriver, changeDriverId, deleteDriver }}>
+    <DriversContext.Provider value={{ drivers, loading, refresh, addDriver, updateDriver, changeDriverId, deleteDriver }}>
       {children}
     </DriversContext.Provider>
   );

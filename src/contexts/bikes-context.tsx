@@ -32,6 +32,8 @@ function generateBikeId(existingIds: string[]): string {
 type BikesContextValue = {
   bikes: Bike[];
   loading: boolean;
+  /** Re-reads the bikes node from Firebase (used by the dashboard Refresh button). */
+  refresh: () => Promise<void>;
   addBike: (bike: Omit<Bike, "id">, customId?: string) => Promise<string>;
   updateBike: (id: string, changes: Partial<Omit<Bike, "id">>) => Promise<void>;
   changeBikeId: (oldId: string, newId: string) => Promise<void>;
@@ -52,6 +54,13 @@ export function BikesProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     });
     return () => unsub();
+  }, []);
+
+  const refresh = useCallback(async () => {
+    const snap = await get(ref(db, "bikes"));
+    const data = snap.val() as Record<string, Omit<Bike, "id">> | null;
+    setBikes(data ? Object.entries(data).map(([id, b]) => ({ ...b, id })) : []);
+    setLoading(false);
   }, []);
 
   const addBike = useCallback(async (bike: Omit<Bike, "id">, customId?: string): Promise<string> => {
@@ -118,7 +127,7 @@ export function BikesProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <BikesContext.Provider value={{ bikes, loading, addBike, updateBike, changeBikeId, deleteBike }}>
+    <BikesContext.Provider value={{ bikes, loading, refresh, addBike, updateBike, changeBikeId, deleteBike }}>
       {children}
     </BikesContext.Provider>
   );

@@ -10,7 +10,10 @@ import {
   Maximize2,
   Minimize2,
   Navigation,
+  RefreshCw,
   Satellite,
+  Search,
+  X,
 } from "lucide-react";
 import type { Driver } from "@/types/driver";
 import type { Bike } from "@/types/bike";
@@ -53,6 +56,11 @@ type AthensMapProps = {
   bikeMap: Record<string, Bike>;
   activeDriverIds: Set<string>;
   onOpenProfile?: (driver: Driver) => void;
+  searchQuery: string;
+  onSearchChange: (value: string) => void;
+  onRefresh: () => void;
+  refreshing: boolean;
+  lastRefreshedAt: number | null;
 };
 
 function getInitials(name: string): string {
@@ -68,7 +76,17 @@ function getInitials(name: string): string {
 const headerButtonClass =
   "focus-ring inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-surface-200 bg-white px-3 text-xs font-semibold text-slate-600 shadow-sm transition-all hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-surface-200 disabled:hover:bg-white disabled:hover:text-slate-600";
 
-export function AthensMap({ drivers, bikeMap, activeDriverIds, onOpenProfile }: AthensMapProps) {
+export function AthensMap({
+  drivers,
+  bikeMap,
+  activeDriverIds,
+  onOpenProfile,
+  searchQuery,
+  onSearchChange,
+  onRefresh,
+  refreshing,
+  lastRefreshedAt,
+}: AthensMapProps) {
   const [now, setNow] = useState(() => Date.now());
   const [expanded, setExpanded] = useState(false);
   const [recenterNonce, setRecenterNonce] = useState(0);
@@ -81,6 +99,13 @@ export function AthensMap({ drivers, bikeMap, activeDriverIds, onOpenProfile }: 
     const interval = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(interval);
   }, []);
+
+  // A manual refresh immediately refreshes the relative GPS labels too.
+  useEffect(() => {
+    if (lastRefreshedAt !== null) setNow(lastRefreshedAt);
+  }, [lastRefreshedAt]);
+
+  const searchActive = searchQuery.trim().length > 0;
 
   const markers = useMemo<LiveDriverMarker[]>(() => {
     const result: LiveDriverMarker[] = [];
@@ -167,9 +192,11 @@ export function AthensMap({ drivers, bikeMap, activeDriverIds, onOpenProfile }: 
               </div>
               <p className="mt-0.5 text-[11px] font-medium text-slate-500 sm:text-xs">
                 Athens, Attica · OpenStreetMap ·{" "}
-                {trackedCount > 0
-                  ? `${trackedCount} of ${drivers.length} driver${drivers.length === 1 ? "" : "s"} on the map`
-                  : "Waiting for driver GPS coordinates"}
+                {searchActive
+                  ? `${trackedCount} matching driver${trackedCount === 1 ? "" : "s"} on the map`
+                  : trackedCount > 0
+                    ? `${trackedCount} of ${drivers.length} driver${drivers.length === 1 ? "" : "s"} on the map`
+                    : "Waiting for driver GPS coordinates"}
               </p>
             </div>
           </div>
@@ -205,6 +232,46 @@ export function AthensMap({ drivers, bikeMap, activeDriverIds, onOpenProfile }: 
               <span>{expanded ? "Collapse" : "Expand"}</span>
             </button>
           </div>
+        </div>
+
+        {/* Search + refresh toolbar */}
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(event) => onSearchChange(event.target.value)}
+              placeholder="Search name, phone, App ID or bike plate…"
+              aria-label="Search drivers on the map"
+              className="focus-ring w-full rounded-xl border border-surface-200 bg-white py-2 pl-9 pr-9 text-xs text-surface-900 outline-none transition-all placeholder:text-slate-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-100 sm:text-sm"
+            />
+            {searchActive && (
+              <button
+                type="button"
+                onClick={() => onSearchChange("")}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-0.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={refreshing}
+            title="Reload the latest drivers, bikes and GPS shifts"
+            className={`${headerButtonClass} shrink-0`}
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+            <span>{refreshing ? "Refreshing…" : "Refresh"}</span>
+          </button>
+          {lastRefreshedAt !== null && !refreshing && (
+            <span className="hidden shrink-0 text-[10px] font-medium text-slate-400 md:inline">
+              Updated {new Date(lastRefreshedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+            </span>
+          )}
         </div>
       </div>
 
@@ -249,15 +316,24 @@ export function AthensMap({ drivers, bikeMap, activeDriverIds, onOpenProfile }: 
             </span>
           </div>
 
+          {searchActive && (
+            <div className="border-b border-surface-100 bg-brand-50/40 px-4 py-1.5 text-[10px] font-semibold text-brand-700">
+              Showing results for “{searchQuery.trim()}”
+            </div>
+          )}
+
           {trackedCount === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center px-5 py-8 text-center">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-50 text-slate-300 ring-1 ring-slate-200">
-                <Satellite className="h-6 w-6" />
+                {searchActive ? <Search className="h-6 w-6" /> : <Satellite className="h-6 w-6" />}
               </div>
-              <p className="mt-3 text-xs font-bold text-slate-600">Waiting for GPS signal</p>
+              <p className="mt-3 text-xs font-bold text-slate-600">
+                {searchActive ? "No matching drivers on the map" : "Waiting for GPS signal"}
+              </p>
               <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-                Driver locations appear here automatically as soon as the driver app starts
-                sending GPS coordinates.
+                {searchActive
+                  ? "Try a different name, phone number, App ID or bike plate."
+                  : "Driver locations appear here automatically as soon as the driver app starts sending GPS coordinates."}
               </p>
             </div>
           ) : (

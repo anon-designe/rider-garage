@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
-import { Users, Bike, UserCheck, Clock, X, PackageOpen, Search, LayoutGrid, List, Store, MapPin, ChevronDown, ChevronUp, Check } from "lucide-react";
+import { Users, Bike, UserCheck, Clock, X, PackageOpen, LayoutGrid, List, Store, MapPin, ChevronDown, ChevronUp, Check } from "lucide-react";
 import { useDrivers } from "@/contexts/drivers-context";
 import { useBikes } from "@/contexts/bikes-context";
 import { useLiveShifts } from "@/contexts/live-shifts-context";
 import { useDeliveryCategories, useGarages } from "@/contexts/control-panel-context";
 import { useAuth } from "@/contexts/auth-context";
+import { useToast } from "@/components/ui/toast";
 import { DriverCard } from "./driver-card";
 import { DriverProfileModal } from "./driver-profile-modal";
 import { AthensMap } from "./athens-map";
@@ -51,10 +52,11 @@ function FilterCard({ icon: Icon, label, value, tone, active, onClick }: { icon:
 
 export function DashboardSection() {
   const { user } = useAuth();
-  const { garages } = useGarages();
-  const { drivers: allDrivers } = useDrivers();
-  const { bikes: allBikes } = useBikes();
-  const { activeDriverIds } = useLiveShifts();
+  const { toast } = useToast();
+  const { garages, refresh: refreshGarages } = useGarages();
+  const { drivers: allDrivers, refresh: refreshDrivers } = useDrivers();
+  const { bikes: allBikes, refresh: refreshBikes } = useBikes();
+  const { activeDriverIds, refresh: refreshLiveShifts } = useLiveShifts();
   const { deliveryCategories } = useDeliveryCategories();
 
   const managedGarage = useMemo(() => {
@@ -142,6 +144,23 @@ export function DashboardSection() {
     withBike: drivers.filter((d) => d.bikeId).length,
     waiting: drivers.filter((d) => !d.bikeId).length,
   }), [drivers, hasOpenExit]);
+
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastRefreshedAt, setLastRefreshedAt] = useState<number | null>(null);
+
+  const handleRefresh = useCallback(async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      await Promise.all([refreshDrivers(), refreshBikes(), refreshLiveShifts(), refreshGarages()]);
+      setLastRefreshedAt(Date.now());
+      toast("success", "Dashboard data refreshed");
+    } catch {
+      toast("error", "Could not refresh data. Check your connection and try again.");
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refreshing, refreshDrivers, refreshBikes, refreshLiveShifts, refreshGarages, toast]);
 
   return (
     <div className="space-y-6">
@@ -521,34 +540,18 @@ export function DashboardSection() {
             <FilterCard icon={Clock} label="Waiting" value={stats.waiting} tone="amber" active={filter === "waiting"} onClick={() => setFilter("waiting")} />
           </div>
 
-          {/* Live Athens GPS map */}
+          {/* Live Athens GPS map — search + refresh live in its toolbar */}
           <AthensMap
             drivers={filteredDrivers}
             bikeMap={bikeMap}
             activeDriverIds={activeDriverIds}
             onOpenProfile={handleOpenProfile}
+            searchQuery={query}
+            onSearchChange={setQuery}
+            onRefresh={handleRefresh}
+            refreshing={refreshing}
+            lastRefreshedAt={lastRefreshedAt}
           />
-
-          {/* Search */}
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by name, phone, App ID or bike plate…"
-              className="w-full rounded-xl border border-surface-200 bg-white py-2.5 pl-9 pr-9 text-sm text-surface-900 placeholder:text-slate-400 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100 transition-all"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
 
           {/* Section header */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-0">
