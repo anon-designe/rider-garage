@@ -11,6 +11,8 @@
  *   POST /api/tracking/location
  *   POST /api/tracking/sessions/end
  *   GET  /api/tracking/sessions?page=1&page_size=20
+ *   POST /api/track/owntracks/:token   (OwnTracks iOS HTTP-mode ingest)
+ *   GET  /api/track/owntracks/:token   (tracker URL / token check)
  *   GET  /health
  *
  * Live locations are mirrored to `drivers/{courierId}/location` in the same Realtime Database
@@ -196,6 +198,17 @@ type StoredLocation = {
   accuracy: number;
   updatedAt: number;
   timestampMs: number;
+};
+
+type StoredIosTracker = {
+  driverId: string;
+  label?: string;
+  createdAtMs: number;
+  lastSeenAtMs?: number;
+  lastFixAtMs?: number;
+  lastType?: string;
+  lastLat?: number;
+  lastLon?: number;
 };
 
 type StoredSession = {
@@ -883,6 +896,209 @@ export async function handleListSessions(request: Request): Promise<Response> {
         total,
         has_more: offset + items.length < total,
       },
+    });
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// OwnTracks (iOS) HTTP-mode ingest
+// ---------------------------------------------------------------------------
+
+function readFiniteNumber(value: unknown): number | null {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value === "string" && value.trim() !== "") {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
+}
+
+/** Parses OwnTracks `tst` (epoch seconds, epoch ms, numeric string or ISO date) into epoch ms. */
+function parseTimestampMs(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value < 1e12 ? value * 1000 : value;
+  }
+  if (typeof value === "string" && value.trim() !== "") {
+    const trimmed = value.trim();
+    if (/^\d+$/.test(trimmed)) {
+      const numeric = Number(trimmed);
+      return numeric < 1e12 ? numeric * 1000 : numeric;
+    }
+    const parsed = Date.parse(trimmed);
+    return Number.isNaN(parsed) ? null : parsed;
+  }
+  return null;
+}
+
+async function findIosTracker(
+  token: string,
+): Promise<{ entry: StoredIosTracker; tokenHash: string } | null> {
+  const clean = String(token || "").trim();
+  if (!clean || clean.length > 200) return null;
+  const tokenHash = hashToken(clean);
+  const entry = await stateGet<StoredIosTracker>(`iosTrackers/${tokenHash}`);
+  if (!entry || typeof entry !== "object") return null;
+  if (typeof entry.driverId !== "string" || !entry.driverId.trim()) return null;
+  return { entry, tokenHash };
+}
+
+async function touchIosTracker(
+  tokenHash: string,
+  changes: Partial<StoredIosTracker>,
+): Promise<void> {
+  try {
+    await dbPatch(statePath(`iosTrackers/${tokenHash}`), changes);
+  } catch (error) {
+    // A failed metadata update must never reject an otherwise accepted GPS fix.
+    console.warn(`[owntracks] tracker metadata update failed: ${String(error)}`);
+  }
+}
+
+/**
+ * POST /api/track/owntracks/:token
+ *
+ * Accepts OwnTracks HTTP-mode payloads (JSON body) and mirrors the location into
+ * `drivers/{driverId}/location` — the same node the Rider Garage map already reads.
+ * The token itself is never stored; only its SHA-256 hash (the registry key) is.
+ */
+export async function handleOwnTracksIngest(
+  request: Request,
+  token: string,
+): Promise<Response> {
+  try {
+    const tracker = await findIosTracker(token);
+    if (!tracker) return fail(401, "Invalid tracker token");
+    const { entry, tokenHash } = tracker;
+    const driverId = entry.driverId.trim();
+
+    const body = await readJson(request);
+    const rawType = typeof body._type === "string" ? body._type.trim().toLowerCase() : "";
+    const type = rawType || "location";
+    const nowMs = Date.now();
+
+    if (type !== "location") {
+      // OwnTracks sends lifecycle events (lwt, transition, steps, cmd, ...). Acknowledge them
+      // with 200 so the app does not retry; only location fixes update the map.
+      if (type === "encrypted") {
+        return fail(422, "Encrypted OwnTracks payloads are not supported");
+      }
+      await touchIosTracker(tokenHash, { lastSeenAtMs: nowMs, lastType: type });
+      return jsonResponse(200, { success: true, accepted: false, ignored: true, type });
+    }
+
+    const driver = await dbGet<Record<string, unknown>>(
+      `drivers/${encodeURIComponent(driverId)}`,
+    );
+    if (!driver) return fail(404, "Driver not found for this tracker");
+
+    const lat = readFiniteNumber(body.lat ?? body.latitude);
+    const lon = readFiniteNumber(body.lon ?? body.lng ?? body.longitude);
+    if (lat === null || lon === null || !isValidCoordinate(lat, lon)) {
+      return fail(422, "Invalid latitude/longitude");
+    }
+
+    const accRaw = readFiniteNumber(body.acc ?? body.accuracy);
+    const accuracy = accRaw !== null && accRaw > 0 ? accRaw : null;
+
+    // OwnTracks reports velocity in km/h; the map schema stores speed in m/s.
+    const velRaw = readFiniteNumber(body.vel ?? body.speed);
+    const speedMs = velRaw !== null && velRaw >= 0 ? Number((velRaw / 3.6).toFixed(2)) : null;
+
+    const cogRaw = readFiniteNumber(body.cog ?? body.heading ?? body.bearing);
+    const heading = cogRaw !== null ? cogRaw : null;
+
+    const parsedFixMs = parseTimestampMs(body.tst ?? body.timestamp);
+    let updatedAt = parsedFixMs !== null && parsedFixMs > 0 ? parsedFixMs : nowMs;
+    if (updatedAt > nowMs + 5 * 60 * 1000) updatedAt = nowMs;
+
+    // Never overwrite a newer mirrored fix with a delayed / out-of-order OwnTracks point.
+    const existing = await dbGet<Record<string, unknown>>(
+      `drivers/${encodeURIComponent(driverId)}/location`,
+    ).catch(() => null);
+    const existingMs = parseTimestampMs(
+      existing?.updatedAt ?? existing?.updated_at ?? existing?.timestamp,
+    );
+    if (existingMs !== null && existingMs > updatedAt) {
+      await touchIosTracker(tokenHash, {
+        lastSeenAtMs: nowMs,
+        lastType: "location",
+        lastFixAtMs: existingMs,
+      });
+      return jsonResponse(200, {
+        success: true,
+        accepted: true,
+        mirrored: false,
+        stale: true,
+        driver_id: driverId,
+        fix_time: new Date(updatedAt).toISOString(),
+      });
+    }
+
+    const location: Record<string, unknown> = {
+      lat,
+      lng: lon,
+      updatedAt,
+    };
+    if (accuracy !== null) location.accuracy = accuracy;
+    if (speedMs !== null) location.speed = speedMs;
+    if (heading !== null) location.heading = heading;
+
+    await mirrorLocation(driverId, location);
+    await touchIosTracker(tokenHash, {
+      lastSeenAtMs: nowMs,
+      lastFixAtMs: updatedAt,
+      lastType: "location",
+      lastLat: lat,
+      lastLon: lon,
+    });
+
+    return jsonResponse(200, {
+      success: true,
+      accepted: true,
+      mirrored: FIREBASE_MIRROR_ENABLED,
+      stale: false,
+      driver_id: driverId,
+      location: {
+        lat,
+        lng: lon,
+        updated_at: new Date(updatedAt).toISOString(),
+        ...(accuracy !== null ? { accuracy } : {}),
+        ...(speedMs !== null ? { speed: speedMs } : {}),
+        ...(heading !== null ? { heading } : {}),
+      },
+    });
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+/** GET /api/track/owntracks/:token — verifies a tracker URL/token and shows its status. */
+export async function handleOwnTracksInfo(token: string): Promise<Response> {
+  try {
+    const tracker = await findIosTracker(token);
+    if (!tracker) return fail(401, "Invalid tracker token");
+    const { entry } = tracker;
+    const driverId = entry.driverId.trim();
+    const driver = await dbGet<Record<string, unknown>>(
+      `drivers/${encodeURIComponent(driverId)}`,
+    ).catch(() => null);
+    return jsonResponse(200, {
+      success: true,
+      service: "owntracks-ingest",
+      driver: {
+        id: driverId,
+        name: typeof driver?.name === "string" && driver.name ? driver.name : driverId,
+      },
+      label: entry.label || null,
+      created_at:
+        typeof entry.createdAtMs === "number" ? new Date(entry.createdAtMs).toISOString() : null,
+      last_seen_at:
+        typeof entry.lastSeenAtMs === "number" ? new Date(entry.lastSeenAtMs).toISOString() : null,
+      last_fix_at:
+        typeof entry.lastFixAtMs === "number" ? new Date(entry.lastFixAtMs).toISOString() : null,
+      last_type: entry.lastType || null,
     });
   } catch (error) {
     return handleError(error);

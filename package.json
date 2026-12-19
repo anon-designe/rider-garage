@@ -13,7 +13,8 @@
     "firebase:deploy-rules": "firebase deploy --only database",
     "firebase:deploy-functions": "cd functions && npm install && cd .. && firebase deploy --only functions",
     "firebase:deploy-push": "npm run firebase:deploy-rules && npm run firebase:deploy-functions",
-    "fix-data": "node --env-file=.env.local fix-data.js"
+    "fix-data": "node --env-file=.env.local fix-data.js",
+    "ios:token": "node scripts/ios-tracker-token.mjs"
   },
   "dependencies": {
     "@types/react-window": "^1.8.8",
