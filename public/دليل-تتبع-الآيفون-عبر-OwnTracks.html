@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>دليل تتبّع الآيفون عبر OwnTracks — Rider Garage</title>
+  <style>
+    :root {
+      --brand: #0f766e;
+      --brand-dark: #115e59;
+      --brand-soft: #ccfbf1;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --warn-bg: #fff7ed;
+      --warn-line: #fdba74;
+      --warn-ink: #9a3412;
+      --ok-bg: #ecfdf5;
+      --ok-line: #6ee7b7;
+      --ok-ink: #065f46;
+      --bad-bg: #fef2f2;
+      --bad-line: #fca5a5;
+      --bad-ink: #991b1b;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", Tahoma, "Noto Kufi Arabic", "Dubai", Arial, sans-serif;
+      line-height: 1.9;
+      font-size: 16px;
+    }
+
+    .page {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 24px 16px 64px;
+    }
+
+    header.hero {
+      background: linear-gradient(135deg, var(--brand-dark), var(--brand));
+      color: #fff;
+      border-radius: 22px;
+      padding: 30px 28px;
+      box-shadow: 0 18px 40px -20px rgba(15, 118, 110, 0.65);
+    }
+
+    .hero .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .hero h1 {
+      margin: 14px 0 8px;
+      font-size: clamp(26px, 4.5vw, 36px);
+      line-height: 1.35;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 680px;
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 15.5px;
+    }
+
+    .facts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .fact {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .fact span {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 500;
+      opacity: 0.82;
+      margin-bottom: 2px;
+    }
+
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 22px 24px;
+      margin-top: 18px;
+      box-shadow: 0 10px 25px -22px rgba(15, 23, 42, 0.35);
+    }
+
+    h2 {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 12px;
+      font-size: 20px;
+      color: var(--ink);
+    }
+
+    h2 .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--brand-soft);
+      color: var(--brand-dark);
+      font-size: 15px;
+      font-weight: 800;
+      flex: none;
+    }
+
+    h3 {
+      margin: 18px 0 6px;
+      font-size: 16.5px;
+      color: var(--brand-dark);
+    }
+
+    p { margin: 8px 0; }
+    ul, ol { margin: 8px 0; padding-inline-start: 22px; }
+    li { margin: 5px 0; }
+
+    code {
+      direction: ltr;
+      display: inline-block;
+      unicode-bidi: embed;
+      font-family: Consolas, "Cascadia Mono", Menlo, monospace;
+      font-size: 13.5px;
+      background: #f1f5f9;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 1px 7px;
+      color: #0f172a;
+    }
+
+    pre {
+      direction: ltr;
+      text-align: left;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 12px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: Consolas, "Cascadia Mono", Menlo, monospace;
+      font-size: 13.5px;
+      line-height: 1.7;
+    }
+
+    pre .hint { color: #94a3b8; }
+    pre .ok { color: #5eead4; }
+
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 14px 0 4px;
+    }
+
+    .flow .node {
+      flex: 1 1 150px;
+      text-align: center;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 10px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .flow .node small {
+      display: block;
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 500;
+      margin-top: 2px;
+    }
+
+    .flow .arrow {
+      color: var(--brand);
+      font-size: 20px;
+      font-weight: 800;
+      flex: none;
+    }
+
+    .callout {
+      border-radius: 14px;
+      padding: 13px 16px;
+      margin: 14px 0;
+      border: 1px solid;
+      font-size: 14.5px;
+    }
+
+    .callout strong { display: block; margin-bottom: 2px; }
+    .callout.warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
+    .callout.ok { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok-ink); }
+    .callout.bad { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad-ink); }
+    .callout.info { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+
+    .step {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin: 14px 0;
+      background: #fff;
+    }
+
+    .step-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 4px;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--brand);
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      flex: none;
+    }
+
+    .step-title {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .step-time {
+      margin-inline-start: auto;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--brand-dark);
+      background: var(--brand-soft);
+      border-radius: 999px;
+      padding: 2px 10px;
+      white-space: nowrap;
+    }
+
+    .path {
+      display: inline-block;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 2px 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 14px;
+      overflow: hidden;
+      border-radius: 12px;
+    }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      text-align: right;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f8fafc;
+      font-weight: 800;
+      color: #334155;
+      white-space: nowrap;
+    }
+
+    tr:nth-child(even) td { background: #fcfdfe; }
+
+    details {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin: 10px 0;
+      background: #fff;
+    }
+
+    details summary {
+      cursor: pointer;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    details p { margin: 8px 0 0; color: var(--muted); }
+
+    .checklist { list-style: none; padding: 0; margin: 8px 0 0; }
+    .checklist li {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 6px 0;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+    .checklist li:last-child { border-bottom: none; }
+    .checklist .box {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      margin-top: 5px;
+      border: 2px solid var(--brand);
+      border-radius: 5px;
+      background: #fff;
+    }
+
+    .admin {
+      border-top: 4px solid var(--brand);
+    }
+
+    .footer {
+      text-align: center;
+      color: #64748b;
+      font-size: 12.5px;
+      margin-top: 24px;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 18px;
+    }
+
+    .print-btn {
+      appearance: none;
+      border: 1px solid var(--brand);
+      background: #fff;
+      color: var(--brand-dark);
+      font: inherit;
+      font-weight: 800;
+      font-size: 14px;
+      border-radius: 12px;
+      padding: 9px 18px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .print-btn:hover { background: var(--brand); color: #fff; }
+
+    @media print {
+      body { background: #fff; font-size: 13px; }
+      .page { max-width: 100%; padding: 0; }
+      .toolbar { display: none; }
+      header.hero { box-shadow: none; border-radius: 12px; }
+      section, .step { box-shadow: none; break-inside: avoid; }
+      .flow .node { break-inside: avoid; }
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="badge">Rider Garage — دليل استخدام</div>
+      <h1>دليل تتبّع الآيفون عبر تطبيق OwnTracks</h1>
+      <p>
+        شرح تعليمي خطوة بخطوة لتشغيل ظهور موقع المندوب على خريطة Rider Garage من هاتف iPhone،
+        بدون الحاجة إلى تثبيت تطبيق خاص من خارج App Store.
+      </p>
+      <div class="facts">
+        <div class="fact"><span>الوقت المتوقع</span>5 إلى 10 دقائق</div>
+        <div class="fact"><span>المتطلبات</span>هاتف iPhone + تطبيق OwnTracks</div>
+        <div class="fact"><span>المصدر</span>App Store الرسمي</div>
+        <div class="fact"><span>النتيجة</span>موقع مباشر على الخريطة</div>
+      </div>
+    </header>
+
+    <section>
+      <h2>كيف تعمل الطريقة؟</h2>
+      <p>
+        تطبيق <strong>OwnTracks</strong> يرسل موقع الهاتف إلى رابط خاص بكل مندوب على خادم Rider Garage،
+        والخادم يحوّل النقطة إلى نفس صيغة موقع تطبيق أندرويد، فتظهر مباشرة على الخريطة بنفس المكان
+        وبنفس مؤشرات الحداثة (Live / Stale).
+      </p>
+      <div class="flow" aria-label="مسار داده">
+        <div class="node">تطبيق OwnTracks<small>على iPhone</small></div>
+        <div class="arrow">←</div>
+        <div class="node">الرابط الخاص بك<small>يحتوي رمزًا سريًا</small></div>
+        <div class="arrow">←</div>
+        <div class="node">خادم Rider Garage<small>يتحقق من الرمز</small></div>
+        <div class="arrow">←</div>
+        <div class="node">الخريطة<small>موقع المندوب مباشرة</small></div>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">1</span> تجهيز ما تحتاجه</h2>
+      <ul class="checklist">
+        <li><span class="box"></span><span>هاتف <strong>iPhone</strong> متصل بالإنترنت ومفعّل عليه خدمة الموقع (GPS).</span></li>
+        <li><span class="box"></span><span>تطبيق <strong>OwnTracks</strong> من App Store (مجاني ومفتوح المصدر).</span></li>
+        <li><span class="box"></span><span><strong>الرابط الخاص بك</strong> من مسؤول Rider Garage؛ وهو على الشكل:</span></li>
+      </ul>
+      <pre>https://rider-garage-anon-s-projects4.vercel.app/api/track/owntracks/<span class="ok">ot_xxxxxxxxxxxxxxxxxxxxxxxxxxxx</span></pre>
+      <div class="callout warn">
+        <strong>الرابط سرّي</strong>
+        الرابط يعمل ككلمة مرور: من يملكه يستطيع إرسال مواقع باسمك. لا تشاركه مع أحد، وإذا فقدت هاتفك أو
+        انكشف الرابط اطلب من المسؤول إبطاله فورًا.
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">2</span> خطوات الإعداد على الآيفون</h2>
+
+      <div class="step">
+        <div class="step-head">
+          <span class="step-num">1</span>
+          <span class="step-title">تثبيت تطبيق OwnTracks من App Store</span>
+          <span class="step-time">دقيقة</span>
+        </div>
+        <p>
+          افتح متجر <strong>App Store</strong> وابحث عن <strong>OwnTracks</strong> ثم ثبّته وافتحه.
+          (لا تستخدم أي تطبيق آخر باسم مشابه، ولا تحمّل التطبيق من خارج المتجر.)
+        </p>
+      </div>
+
+      <div class="step">
+        <div class="step-head">
+          <span class="step-num">2</span>
+          <span class="step-title">ضبط الاتصال ووضع HTTP</span>
+          <span class="step-time">دقيقتان</span>
+        </div>
+        <p>من داخل التطبيق افتح <span class="path">Settings</span> ثم قسم <span class="path">Connection</span>:</p>
+        <ol>
+          <li>اختر <strong>Mode: HTTP</strong> (وليس MQTT).</li>
+          <li>ضع <strong>الرابط الخاص بك</strong> كاملًا في خانة <strong>URL</strong>.</li>
+          <li>لا تحتاج إلى اسم مستخدم أو كلمة مرور؛ الرمز موجود داخل الرابط نفسه ولا تضيف مسافات قبله أو بعده.</li>
+          <li>احفظ الإعدادات (إن ظهر زر حفظ أو رجوع).</li>
+        </ol>
+        <div class="callout info">
+          <strong>ملاحظة</strong>
+          أسماء بعض القوائم قد تختلف قليلًا بين إصدارات OwnTracks، لكن المطلوب دائمًا هو:
+          الوضع <code>HTTP</code>، والرابط في خانة <code>URL</code>.
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-head">
+          <span class="step-num">3</span>
+          <span class="step-title">السماح للموقع في إعدادات iPhone</span>
+          <span class="step-time">دقيقة</span>
+        </div>
+        <p>
+          من إعدادات الهاتف افتح <span class="path">Settings ← Privacy &amp; Security ← Location Services ← OwnTracks</span>:
+        </p>
+        <ul>
+          <li>اختر <strong>Always</strong> (دائمًا) وليس «While Using» فقط.</li>
+          <li>تأكد من تشغيل <strong>Precise Location</strong> (الموقع الدقيق).</li>
+          <li>ومن <span class="path">Settings ← OwnTracks</span> تأكد من تشغيل <strong>Background App Refresh</strong>.</li>
+        </ul>
+        <div class="callout warn">
+          <strong>لماذا Always؟</strong>
+          لأن المندوب يستخدم تطبيق وولت/إيفود أثناء العمل، فيجب أن يبقى OwnTracks قادرًا على إرسال
+          الموقع وهو في الخلفية. بدون Always لن تتحدث الخريطة أثناء فتح تطبيق آخر.
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-head">
+          <span class="step-num">4</span>
+          <span class="step-title">اختيار وضع التتبّع وتفعيله</span>
+          <span class="step-time">دقيقة</span>
+        </div>
+        <p>
+          من إعدادات OwnTracks يمكنك اختيار وضع الحركة <strong>Move</strong> (وهو المناسب للقيادة والتنقل)،
+          مع إبقاء إعدادات المسافة الافتراضية. ثم من <strong>الشاشة الرئيسية</strong> للتطبيق فعّل زر
+          <strong>التتبّع / Tracking</strong>.
+        </p>
+        <ul>
+          <li>عند التفعيل قد يظهر رمز الموقع (السهم) في أعلى الشاشة أو شريط حالة أزرق أحيانًا — هذا طبيعي.</li>
+          <li>يمكنك إبقاء التطبيق في الخلفية أو إغلاق الشاشة؛ لا تحتاج إبقاء OwnTracks مفتوحًا.</li>
+        </ul>
+      </div>
+
+      <div class="step">
+        <div class="step-head">
+          <span class="step-num">5</span>
+          <span class="step-title">التحقق من نجاح الاتصال</span>
+          <span class="step-time">دقيقة</span>
+        </div>
+        <p>
+          افتح تطبيق <strong>Safari</strong> على الآيفون، والصق <strong>نفس الرابط الخاص بك</strong>، ثم افتحه.
+          إذا كان كل شيء صحيحًا ستظهر رسالة مثل:
+        </p>
+        <pre>{
+  "success": true,
+  "service": "owntracks-ingest",
+  "driver": { "id": "DRV-001", "name": "اسم المندوب" },
+  "last_seen_at": "..." 
+}</pre>
+        <ul>
+          <li>إذا ظهر <code>"success": true</code> مع اسم المندوب فهذا يعني أن الرابط والرمز صحيحان.</li>
+          <li>إذا ظهر <code>401 Invalid tracker token</code> فالرابط غير صحيح أو منقوص — انسخه من المسؤول مرة أخرى.</li>
+          <li>إذا ظهر <code>404</code> فالكود الجديد لم يُنشر بعد على الخادم أو المندوب غير موجود — راجع المسؤول.</li>
+        </ul>
+      </div>
+
+      <div class="step">
+        <div class="step-head">
+          <span class="step-num">6</span>
+          <span class="step-title">متابعة الموقع على خريطة Rider Garage</span>
+          <span class="step-time">مستمر</span>
+        </div>
+        <p>
+          بعد وصول أول نقطة موقع من OwnTracks سيظهر المندوب على خريطة Rider Garage تلقائيًا، ويتحدث موقعه
+          مع كل إرسال جديد. إذا لم تتحرك من مكانك فقد لا يرسل التطبيق نقاطًا جديدة حتى تسير مسافة كافية
+          (وهذا طبيعي في وضع Move).
+        </p>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">3</span> قائمة تحقق سريعة قبل بدء العمل</h2>
+      <ul class="checklist">
+        <li><span class="box"></span><span>تطبيق OwnTracks مثبّت من App Store ومفتوح.</span></li>
+        <li><span class="box"></span><span>الوضع <code>HTTP</code> والرابط الخاص بك موضوع في خانة <code>URL</code>.</span></li>
+        <li><span class="box"></span><span>صلاحية الموقع <code>Always</code> مع <code>Precise Location</code>.</span></li>
+        <li><span class="box"></span><span><code>Background App Refresh</code> مفعّل في إعدادات الهاتف.</span></li>
+        <li><span class="box"></span><span>زر التتبّع في OwnTracks مفعّل.</span></li>
+        <li><span class="box"></span><span>فتح الرابط في Safari يعرض <code>"success": true</code>.</span></li>
+        <li><span class="box"></span><span>المندوب ظهر على الخريطة بعد أول نقطة (وقد يتأخر دقيقة أو دقيقتين).</span></li>
+      </ul>
+    </section>
+
+    <section>
+      <h2><span class="num">4</span> حل المشكلات الشائعة</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>المشكلة</th>
+            <th>السبب المحتمل</th>
+            <th>الحل</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>المندوب لا يظهر على الخريطة</td>
+            <td>لم تصل أي نقطة بعد، أو صلاحية الموقع ليست Always، أو التتبع متوقف داخل التطبيق.</td>
+            <td>تأكد من تفعيل التتبع، وافتح OwnTracks مرة ثم اخرج منه، ثم تحرك مسافة 50–100 متر أو انتظر دقيقة. تحقق من الرابط في Safari.</td>
+          </tr>
+          <tr>
+            <td>الموقع يتأخر أو يتوقف أحيانًا</td>
+            <td>iOS يوقف التحديثات في الخلفية عند تفعيل <strong>Low Power Mode</strong> أو عند ضعف الشبكة.</td>
+            <td>أوقف Low Power Mode أثناء الوردية، وتأكد من Internet، ولا تغلق OwnTracks من مبدّل التطبيقات (Swipe للأسفل) بشكل متكرر.</td>
+          </tr>
+          <tr>
+            <td>رسالة <code>401 Invalid tracker token</code></td>
+            <td>الرابط غير صحيح أو منقوص أو تم إبطاله.</td>
+            <td>اطلب من المسؤول إرسال الرابط كاملًا وانسخه كما هو، أو أنشئ رمزًا جديدًا.</td>
+          </tr>
+          <tr>
+            <td>رسالة <code>404 Driver not found</code> أو صفحة 404</td>
+            <td>المندوب غير موجود في قائمة السائقين، أو الخادم لم يُحدّث بعد.</td>
+            <td>راجع المسؤول للتأكد من رقم المندوب (مثل <code>DRV-001</code>) وأن خدمة الخريطة منشورة.</td>
+          </tr>
+          <tr>
+            <td>رسالة <code>422 Invalid latitude/longitude</code></td>
+            <td>الهاتف لم يحصل على إشارة GPS صالحة بعد (خاصة داخل مبنى).</td>
+            <td>اخرج إلى مكان مفتوح قليلًا وافتح OwnTracks ثم أعد المحاولة.</td>
+          </tr>
+          <tr>
+            <td>الموقع صحيح لكن لا يظهر في التقارير/سجل الجلسات</td>
+            <td>هذه الطريقة تحدّث <strong>الموقع المباشر فقط</strong> ولا تسجّل جلسات.</td>
+            <td>هذا سلوك متوقع؛ لسجل الجلسات استخدم تطبيق أندرويد CourierTrack.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>أسئلة شائعة</h2>
+      <details open>
+        <summary>هل يحتاج التطبيق حساب Apple Developer أو تثبيتًا من خارج المتجر؟</summary>
+        <p>لا. OwnTracks متاح مجانًا على App Store، ولا تحتاج أي حساب مطوّر ولا شهادة ولا مراجعة.</p>
+      </details>
+      <details>
+        <summary>هل يستطيع البرنامج معرفة أنني أعمل على وولت أو إيفود تلقائيًا على الآيفون؟</summary>
+        <p>
+          لا. نظام iOS يمنع أي تطبيق من معرفة التطبيق المفتوح أو قراءة إشعارات تطبيقات أخرى.
+          التتبّع هنا مستمر ما دام OwnTracks يعمل ومفعّلًا. إن أردت لاحقًا بدء/إيقاف الوردية تلقائيًا
+          فيمكن للمسؤول إعداد اختصار Shortcuts مرتبط بفتح وولت/إيفود.
+        </p>
+      </details>
+      <details>
+        <summary>هل يؤثر التتبع على بطارية الهاتف؟</summary>
+        <p>
+          نعم بشكل معتدل مثل أي تطبيق يستخدم الموقع في الخلفية. لتقليل الاستهلاك أبقِ وضع Move
+          والإعدادات الافتراضية، وتأكد من عدم وجود تطبيقات أخرى غير ضرورية تستخدم الموقع دائمًا.
+        </p>
+      </details>
+      <details>
+        <summary>هل يمكن استخدام تطبيق أندرويد و OwnTracks معًا لنفس المندوب؟</summary>
+        <p>
+          لا يُفضّل؛ الخريطة تعرض آخر نقطة مكتوبة، فإذا كان الجهازان يعملان معًا سيتبادلان الكتابة على
+          نفس الموقع. استخدم مصدرًا واحدًا لكل مندوب.
+        </p>
+      </details>
+      <details>
+        <summary>فقدت الهاتف أو شاركت الرابط بالخطأ، ماذا أفعل؟</summary>
+        <p>
+          أبلغ مسؤول النظام فورًا ليبطل الرمز من لوحة الإدارة/سطر الأوامر، ثم يُنشئ رمزًا جديدًا لهاتفك.
+        </p>
+      </details>
+    </section>
+
+    <section class="admin">
+      <h2>ملحق للمسؤول: إدارة رموز الأجهزة</h2>
+      <p>تُدار الرموز من جذر المشروع عبر سطر الأوامر (Node.js):</p>
+      <pre><span class="hint"># إنشاء رمز لمندوب (يُطبع الرابط مرة واحدة فقط)</span>
+npm run ios:token -- create DRV-001 "iPhone اسم المندوب"
+
+<span class="hint"># عرض كل الرموز المسجلة وحالة آخر ظهور</span>
+npm run ios:token -- list
+
+<span class="hint"># إبطال رمز (استخدم المفتاح الكامل أو جزءًا فريدًا منه)</span>
+npm run ios:token -- revoke 734cb7904b1f</pre>
+      <ul>
+        <li>الرمز نفسه لا يُخزَّن؛ يُخزَّن هاش SHA-256 فقط في <code>couriertrack/iosTrackers</code>.</li>
+        <li>يمكن منح المندوب أكثر من رمز (مثلًا هاتف احتياطي) وإبطال أي رمز على حدة.</li>
+        <li>إذا كانت قواعد Firebase تتطلب مصادقة للكتابة فعيّن <code>FIREBASE_DB_SECRET</code> قبل تشغيل الأمر.</li>
+        <li>التفاصيل التقنية الكاملة في الملف: <code>docs/ios-owntracks.md</code>.</li>
+      </ul>
+      <div class="toolbar">
+        <button type="button" class="print-btn" onclick="window.print()">طباعة / حفظ كملف PDF</button>
+      </div>
+    </section>
+
+    <div class="footer">
+      Rider Garage — دليل استخدام تتبّع الآيفون عبر OwnTracks · يمكن طباعة هذه الصفحة أو حفظها PDF من زر الطباعة.
+    </div>
+  </div>
+</body>
+</html>
