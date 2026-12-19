@@ -28,6 +28,9 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
+  Hash,
+  Copy,
+  Check,
 } from "lucide-react";
 import type { Driver } from "@/types/driver";
 import type { AttendanceRecord } from "@/types/attendance";
@@ -94,6 +97,19 @@ export function DriverProfileModal({ driver, bikeName, onClose }: DriverProfileM
 
   const [editingRecord, setEditingRecord] = useState<AttendanceRecord | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [appIdCopied, setAppIdCopied] = useState(false);
+
+  async function handleCopyAppId() {
+    if (!driver.appId) return;
+    try {
+      await navigator.clipboard.writeText(driver.appId);
+      setAppIdCopied(true);
+      window.setTimeout(() => setAppIdCopied(false), 2000);
+      toast("success", "App ID copied");
+    } catch {
+      toast("error", "Could not copy App ID");
+    }
+  }
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const calBtnRef = useRef<HTMLButtonElement>(null);
@@ -269,10 +285,32 @@ export function DriverProfileModal({ driver, bikeName, onClose }: DriverProfileM
               </div>
               <div className="min-w-0 flex-1">
                 <h3 className="text-base sm:text-lg font-bold tracking-tight truncate">{driver.name}</h3>
-                <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-slate-300">
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm text-slate-300">
                   <span className="inline-flex items-center gap-1">
                     <Phone className="h-3 w-3" />
                     {driver.phone}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-2 py-0.5 text-[11px] ring-1 ring-white/15">
+                    <Hash className="h-3 w-3 shrink-0 text-slate-300" />
+                    <span className="text-slate-300">App ID:</span>
+                    <span dir="ltr" className="font-bold text-white">
+                      {driver.appId || "—"}
+                    </span>
+                    {driver.appId && (
+                      <button
+                        type="button"
+                        onClick={handleCopyAppId}
+                        title={appIdCopied ? "Copied" : "Copy App ID"}
+                        aria-label="Copy App ID"
+                        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-slate-300 transition-colors hover:bg-white/15 hover:text-white"
+                      >
+                        {appIdCopied ? (
+                          <Check className="h-3 w-3 text-emerald-300" />
+                        ) : (
+                          <Copy className="h-3 w-3" />
+                        )}
+                      </button>
+                    )}
                   </span>
                 </div>
               </div>
