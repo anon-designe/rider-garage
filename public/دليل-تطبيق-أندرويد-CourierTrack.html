@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>دليل تطبيق الأندرويد CourierTrack — Rider Garage</title>
+  <style>
+    :root {
+      --brand: #0f766e;
+      --brand-dark: #115e59;
+      --brand-soft: #ccfbf1;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --warn-bg: #fff7ed;
+      --warn-line: #fdba74;
+      --warn-ink: #9a3412;
+      --ok-bg: #ecfdf5;
+      --ok-line: #6ee7b7;
+      --ok-ink: #065f46;
+      --bad-bg: #fef2f2;
+      --bad-line: #fca5a5;
+      --bad-ink: #991b1b;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", Tahoma, "Noto Kufi Arabic", "Dubai", Arial, sans-serif;
+      line-height: 1.9;
+      font-size: 16px;
+    }
+
+    .page {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 24px 16px 64px;
+    }
+
+    header.hero {
+      background: linear-gradient(135deg, #065f46, var(--brand-dark) 55%, var(--brand));
+      color: #fff;
+      border-radius: 22px;
+      padding: 30px 28px;
+      box-shadow: 0 18px 40px -20px rgba(15, 118, 110, 0.65);
+    }
+
+    .hero .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .hero h1 {
+      margin: 14px 0 8px;
+      font-size: clamp(26px, 4.5vw, 36px);
+      line-height: 1.35;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 680px;
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 15.5px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .btn-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      color: var(--brand-dark);
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 15px;
+      border-radius: 14px;
+      padding: 11px 22px;
+      box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.5);
+      transition: transform 0.15s ease;
+    }
+
+    .btn-download:hover { transform: translateY(-1px); }
+
+    .hero-actions .meta {
+      display: inline-flex;
+      align-items: center;
+      padding: 11px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.1);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .facts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .fact {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .fact span {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 500;
+      opacity: 0.82;
+      margin-bottom: 2px;
+    }
+
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 22px 24px;
+      margin-top: 18px;
+      box-shadow: 0 10px 25px -22px rgba(15, 23, 42, 0.35);
+    }
+
+    h2 {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 12px;
+      font-size: 20px;
+      color: var(--ink);
+    }
+
+    h2 .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--brand-soft);
+      color: var(--brand-dark);
+      font-size: 15px;
+      font-weight: 800;
+      flex: none;
+    }
+
+    p { margin: 8px 0; }
+    ul, ol { margin: 8px 0; padding-inline-start: 22px; }
+    li { margin: 5px 0; }
+
+    code {
+      direction: ltr;
+      display: inline-block;
+      unicode-bidi: embed;
+      font-family: Consolas, "Cascadia Mono", Menlo, monospace;
+      font-size: 13.5px;
+      background: #f1f5f9;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 1px 7px;
+      color: #0f172a;
+    }
+
+    pre {
+      direction: ltr;
+      text-align: left;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 12px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: Consolas, "Cascadia Mono", Menlo, monospace;
+      font-size: 13.5px;
+      line-height: 1.7;
+    }
+
+    pre .hint { color: #94a3b8; }
+
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 14px 0 4px;
+    }
+
+    .flow .node {
+      flex: 1 1 150px;
+      text-align: center;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 10px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .flow .node small {
+      display: block;
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 500;
+      margin-top: 2px;
+    }
+
+    .flow .arrow {
+      color: var(--brand);
+      font-size: 20px;
+      font-weight: 800;
+      flex: none;
+    }
+
+    .callout {
+      border-radius: 14px;
+      padding: 13px 16px;
+      margin: 14px 0;
+      border: 1px solid;
+      font-size: 14.5px;
+    }
+
+    .callout strong { display: block; margin-bottom: 2px; }
+    .callout.warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
+    .callout.ok { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok-ink); }
+    .callout.bad { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad-ink); }
+    .callout.info { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+
+    .step {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin: 14px 0;
+      background: #fff;
+    }
+
+    .step-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--brand);
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      flex: none;
+    }
+
+    .step-title {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .step-time {
+      margin-inline-start: auto;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--brand-dark);
+      background: var(--brand-soft);
+      border-radius: 999px;
+      padding: 2px 10px;
+      white-space: nowrap;
+    }
+
+    .path {
+      display: inline-block;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 2px 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 14px;
+      overflow: hidden;
+      border-radius: 12px;
+    }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      text-align: right;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f8fafc;
+      font-weight: 800;
+      color: #334155;
+      white-space: nowrap;
+    }
+
+    tr:nth-child(even) td { background: #fcfdfe; }
+
+    details {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin: 10px 0;
+      background: #fff;
+    }
+
+    details summary {
+      cursor: pointer;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    details p { margin: 8px 0 0; color: var(--muted); }
+
+    .checklist { list-style: none; padding: 0; margin: 8px 0 0; }
+    .checklist li {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 6px 0;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+    .checklist li:last-child { border-bottom: none; }
+    .checklist .box {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      margin-top: 5px;
+      border: 2px solid var(--brand);
+      border-radius: 5px;
+      background: #fff;
+    }
+
+    .admin {
+      border-top: 4px solid var(--brand);
+    }
+
+    .footer {
+      text-align: center;
+      color: #64748b;
+      font-size: 12.5px;
+      margin-top: 24px;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 18px;
+    }
+
+    .print-btn {
+      appearance: none;
+      border: 1px solid var(--brand);
+      background: #fff;
+      color: var(--brand-dark);
+      font: inherit;
+      font-weight: 800;
+      font-size: 14px;
+      border-radius: 12px;
+      padding: 9px 18px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .print-btn:hover { background: var(--brand); color: #fff; }
+
+    @media print {
+      body { background: #fff; font-size: 13px; }
+      .page { max-width: 100%; padding: 0; }
+      .toolbar { display: none; }
+      header.hero { box-shadow: none; border-radius: 12px; }
+      section, .step { box-shadow: none; break-inside: avoid; }
+      .flow .node { break-inside: avoid; }
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="badge">Rider Garage — دليل استخدام</div>
+      <h1>دليل تثبيت واستخدام تطبيق CourierTrack للأندرويد</h1>
+      <p>
+        شرح تعليمي خطوة بخطوة لتثبيت تطبيق CourierTrack على هاتف الأندرويد وتشغيل التتبّع التلقائي
+        لعمل وولت/إيفود وظهور موقعك على خريطة Rider Garage.
+      </p>
+      <div class="hero-actions">
+        <a class="btn-download" href="/downloads/CourierTrack-android.apk" download="CourierTrack-android.apk">
+          ⬇ تحميل تطبيق الأندرويد (APK)
+        </a>
+        <span class="meta">الحجم ≈ 21 ميجابايت · إصدار 1.0.0</span>
+      </div>
+      <div class="facts">
+        <div class="fact"><span>الوقت المتوقع</span>5 إلى 10 دقائق</div>
+        <div class="fact"><span>المتطلبات</span>أندرويد 8.0 أو أحدث + إنترنت + GPS</div>
+        <div class="fact"><span>التثبيت</span>مرة واحدة فقط</div>
+        <div class="fact"><span>التشغيل</span>تلقائي أثناء عمل وولت/إيفود</div>
+      </div>
+    </header>
+
+    <section>
+      <h2>كيف يعمل التطبيق؟</h2>
+      <p>
+        تطبيق <strong>CourierTrack</strong> يعمل في الخلفية على هاتف الأندرويد، يراقب فقط ما إذا كان تطبيق
+        <strong>وولت</strong> أو <strong>إيفود</strong> قيد الاستخدام أو لديه إشعار عمل مستمر، ثم يبدأ إرسال
+        موقعك إلى خادم Rider Garage تلقائيًا. عندما تنتهي الوردية يتوقف الإرسال من تلقاء نفسه.
+      </p>
+      <div class="flow" aria-label="مسار البيانات">
+        <div class="node">تطبيق وولت / إيفود<small>على الهاتف</small></div>
+        <div class="arrow">←</div>
+        <div class="node">CourierTrack<small>يكتشف العمل ويرسل الموقع</small></div>
+        <div class="arrow">←</div>
+        <div class="node">خادم Rider Garage<small>يستقبل النقاط ويحفظها</small></div>
+        <div class="arrow">←</div>
+        <div class="node">خريطة Rider Garage<small>موقعك المباشر للمسؤول</small></div>
+      </div>
+      <div class="callout ok">
+        <strong>تتبّع مرئي وشفاف دائمًا</strong>
+        أثناء التتبّع تظهر <strong>إشعار دائم</strong> في شريط إشعارات الهاتف يوضح أن التتبّع نشط. لا يوجد
+        تتبّع مخفي، ولا يُقرأ محتوى إشعارات وولت/إيفود ولا يُخزَّن — فقط وجود الإشعار.
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">1</span> تحميل ملف التطبيق (APK)</h2>
+      <ul class="checklist">
+        <li><span class="box"></span><span>افتح هذه الصفحة على هاتف <strong>الأندرويد</strong> نفسه (وليس على الحاسوب).</span></li>
+        <li><span class="box"></span><span>اضغط زر <strong>«تحميل تطبيق الأندرويد (APK)»</strong> في أعلى الصفحة.</span></li>
+        <li><span class="box"></span><span>انتظر انتهاء التنزيل (سيظهر الملف في مجلد <code>Downloads</code> باسم <code>CourierTrack-android.apk</code>).</span></li>
+      </ul>
+      <div class="callout info">
+        <strong>لماذا قد يظهر تحذير من المتصفح؟</strong>
+        لأن التطبيق توزّعه الشركة مباشرةً لأجهزة الفريق وليس عبر متجر Google Play. إذا ظهرت رسالة
+        «قد يكون هذا النوع من الملفات ضارًا»، اختر <strong>«تنزيل على أي حال / Download anyway»</strong>.
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">2</span> خطوات التثبيت والإعداد</h2>
+
+      <div class="step">
+        <div class="step-head">
+          <span class="step-num">1</span>
+          <span class="step-title">فتح ملف APK والسماح بالتثبيت من مصدر غير معروف</span>
+          <span class="step-time">دقيقة</span>
+        </div>
+        <p>
+          افتح <span class="path">الإشعارات ← الملف الذي تم تنزيله</span> أو افتح تطبيق <strong>الملفات / Files</strong>
+          ثم مجلد <code>Downloads</code> واضغط على <code>CourierTrack-android.apk</code>.
+        </p>
+        <p>عند أول محاولة ستظهر رسالة تطلب السماح بالتثبيت من هذا المصدر:</p>
+        <ol>
+          <li>اضغط <strong>«الإعدادات»</strong> في الرسالة.</li>
+          <li>فعّل خيار <strong>«السماح من هذا المصدر / Allow from this source»</strong>.</li>
+          <li>ارجع للخلف واضغط <strong>«تثبيت / Install»</strong>.</li>
+        </ol>
+        <div class="callout info">
+          <strong>إن لم تظهر الرسالة تلقائيًا</strong>
+          اذهب يدويًا إلى: <span class="path">الإعدادات ← التطبيقات ← الوصول الخاص ← تثبيت تطبيقات غير معروفة</span>
+          ثم اختر المتصفح أو مدير الملفات الذي فتحت منه الملف وفعّل السماح.
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-head">
+          <span class="step-num">2</span>
+          <span class="step-title">فتح التطبيق والربط التلقائي بحسابك</span>
+          <span class="step-time">دقيقة</span>
+        </div>
+        <p>
+          بعد انتهاء التثبيت اضغط <strong>«فتح / Open»</strong>. في أول تشغيل يتعرّف التطبيق على الجهاز
+          ويرتبط <strong>تلقائيًا</strong> بملف المندوب الخاص بك في Rider Garage — بدون بريد أو كلمة مرور.
+        </p>
+        <ul>
+          <li>إذا ظهرت شاشة تطلب <strong>App ID</strong> (حالة نادرة): أدخل رقم App ID الخاص بك الموجود في
+            ملفك على لوحة Rider Garage ثم تابع، أو اطلبه من المسؤول.</li>
+          <li>تأكد أن اسمك يظهر بشكل صحيح في أعلى تبويب <strong>Dashboard</strong> داخل التطبيق.</li>
+        </ul>
+      </div>
+
+      <div class="step">
+        <div class="step-head">
+          <span class="step-num">3</span>
+          <span class="step-title">منح الصلاحيات المطلوبة (الأهم)</span>
+          <span class="step-time">3 دقائق</span>
+        </div>
+        <p>
+          سيعرض لك التطبيق في <strong>Dashboard</strong> قائمة تحقق (Checklist) مع أزرار تنقلك مباشرة إلى
+          شاشة الإعداد المطلوبة. أكمل جميع البنود التالية:
+        </p>
+        <ol>
+          <li>
+            <strong>الموقع (Location):</strong> اسمح بالوصول إلى الموقع، ويفضّل اختيار
+            <strong>«السماح دائمًا / Allow all the time»</strong> مع تفعيل <strong>الموقع الدقيق (Precise)</strong>
+            وتشغيل <strong>GPS</strong> من شريط الإعدادات السريع.
+          </li>
+          <li>
+            <strong>الإشعارات (Notifications):</strong> اضغط «السماح» (مطلوب على أندرويد 13 وما بعده) ليظهر
+            إشعار التتبّع الدائم.
+          </li>
+          <li>
+            <strong>الوصول إلى الإشعارات (Notification access):</strong> فعّل إذن تطبيق
+            <strong>CourierTrack</strong> من شاشة «الوصول إلى الإشعارات». يُستخدم فقط لمعرفة وجود إشعار عمل
+            مستمر من وولت/إيفود (لا يُقرأ المحتوى).
+          </li>
+          <li>
+            <strong>الوصول إلى الاستخدام (Usage access):</strong> فعّل إذن تطبيق <strong>CourierTrack</strong>
+            من شاشة «الوصول إلى بيانات الاستخدام». يُستخدم فقط لمعرفة أن تطبيق وولت/إيفود مفتوح أمامك.
+          </li>
+          <li>
+            <strong>تحسين البطارية (Battery optimization):</strong> اجعل التطبيق
+            <strong>«غير مقيّد / Unrestricted»</strong> وأوقف تحسين البطارية له، حتى لا يوقفه النظام أثناء
+            العمل. في هواتف Xiaomi / Huawei / Oppo / Vivo / Samsung فعّل أيضًا خيارات
+            <strong>«التشغيل التلقائي / Autostart»</strong> إن وُجدت.
+          </li>
+        </ol>
+        <div class="callout warn">
+          <strong>بدون هذه الصلاحيات لن يعمل التتبع التلقائي</strong>
+          خصوصًا إذن الوصول إلى الاستخدام وإذن الوصول إلى الإشعارات. تأكد من تفعيلها جميعًا مرة واحدة فقط،
+          ثم تعمل تلقائيًا بعد ذلك.
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-head">
+          <span class="step-num">4</span>
+          <span class="step-title">بدء العمل — التتبع التلقائي</span>
+          <span class="step-time">مستمر</span>
+        </div>
+        <p>
+          بعد إكمال الصلاحيات يبقى التطبيق في حالة <strong>استعداد (Standby)</strong>: ينتظر إشارة عمل من
+          وولت/إيفود دون قراءة الموقع. عندما تفتح تطبيق وولت أو إيفود وتبدأ العمل:
+        </p>
+        <ul>
+          <li>يبدأ التتبّع <strong>تلقائيًا</strong> وتظهر في الإشعارات رسالة «التتبّع نشط» مع مدة الجلسة.</li>
+          <li>تظهر نقطتك على خريطة Rider Garage ويتحدّث موقعك تلقائيًا (افتراضيًا كل 5 ثوانٍ).</li>
+          <li>عند إيقاف العمل وإغلاق وولت/إيفود ينتهي التتبّع تلقائيًا بعد حوالي 3 دقائق (فترة سماح)،
+            وتُرسل أي نقاط متبقية قبل الإغلاق.</li>
+          <li>أعد فتح التطبيق مرة واحدة فقط بعد كل <strong>إعادة تشغيل للهاتف</strong> أو بعد تحديث النظام.</li>
+        </ul>
+        <div class="callout info">
+          <strong>حسابات الوضع اليدوي</strong>
+          بعض الحسابات (غير المرتبطة تلقائيًا بـ App ID) تستخدم زر <strong>START SESSION</strong> للبدء
+          و<strong>END SESSION</strong> للإنهاء من داخل شاشة Active Tracking مع شاشة موافقة في كل جلسة.
+          إذا كان حسابك من هذا النوع فاضغط START عند بدء العمل وEND عند الانتهاء.
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-head">
+          <span class="step-num">5</span>
+          <span class="step-title">التأكد من أن كل شيء يعمل</span>
+          <span class="step-time">دقيقة</span>
+        </div>
+        <p>من تبويب <strong>Dashboard</strong> داخل التطبيق تحقق من:</p>
+        <ul>
+          <li><strong>اسمك ورقم المندوب</strong> يظهران بشكل صحيح.</li>
+          <li><strong>حالة التتبع:</strong> «استعداد / Standby» في البداية، ثم «نشط» عند بدء العمل.</li>
+          <li><strong>جودة إشارة GPS</strong> و<strong>حالة الإنترنت</strong> باللون الأخضر.</li>
+          <li><strong>آخر إرسال ناجح</strong> يتحدّث أثناء العمل، و<strong>قائمة الانتظار</strong> صفر أو صغيرة.</li>
+          <li>بعد بدء التتبع: اطلب من المسؤول تأكيد ظهورك على الخريطة.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">3</span> قائمة تحقق سريعة قبل بدء الوردية</h2>
+      <ul class="checklist">
+        <li><span class="box"></span><span>التطبيق مثبّت ويعمل واسمي صحيح في Dashboard.</span></li>
+        <li><span class="box"></span><span>صلاحية الموقع مفعّلة + الموقع الدقيق + GPS.</span></li>
+        <li><span class="box"></span><span>صلاحية الإشعارات مفعّلة (Android 13+).</span></li>
+        <li><span class="box"></span><span>إذن الوصول إلى الإشعارات مفعّل لـ CourierTrack.</span></li>
+        <li><span class="box"></span><span>إذن الوصول إلى الاستخدام مفعّل لـ CourierTrack.</span></li>
+        <li><span class="box"></span><span>تحسين البطارية متوقف / غير مقيّد للتطبيق.</span></li>
+        <li><span class="box"></span><span>الإنترنت يعمل، والتطبيق لا يزال مثبتًا ولم يُغلق بالقوة.</span></li>
+      </ul>
+    </section>
+
+    <section>
+      <h2><span class="num">4</span> حل المشكلات الشائعة</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>المشكلة</th>
+            <th>السبب المحتمل</th>
+            <th>الحل</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>التتبع لا يبدأ تلقائيًا عند فتح وولت/إيفود</td>
+            <td>إذن الوصول إلى الاستخدام أو الإشعارات غير مفعّل، أو النظام أوقف التطبيق لتوفير البطارية.</td>
+            <td>راجع جميع الصلاحيات في Dashboard، اجعل التطبيق «غير مقيّد»، وافتح CourierTrack مرة واحدة بعد إعادة تشغيل الهاتف. إن استمرت المشكلة فقد يختلف معرّف حزمة وولت/إيفود في منطقتك — أبلغ المسؤول.</td>
+          </tr>
+          <tr>
+            <td>لا يظهر موقعي على الخريطة</td>
+            <td>لا يوجد إنترنت، أو GPS ضعيف، أو صلاحية الموقع مرفوضة، أو التتبع غير نشط.</td>
+            <td>تحقق من الإنترنت والـ GPS وصلاحية الموقع، ثم افتح التطبيق وراجع «آخر إرسال ناجح» في Dashboard.</td>
+          </tr>
+          <tr>
+            <td>التطبيق يستهلك البطارية بسرعة</td>
+            <td>التتبع المستمر يستخدم GPS كل بضع ثوانٍ أثناء العمل.</td>
+            <td>هذا طبيعي أثناء الوردية. أوقف تحسين البطارية للتطبيق، ولا تفتح تطبيقات ملاحية أخرى بلا داعٍ. يمكن للمسؤول ضبط فترة الإرسال من Settings.</td>
+          </tr>
+          <tr>
+            <td>لا يظهر إشعار دائم أثناء التتبع</td>
+            <td>صلاحية الإشعارات غير مفعّلة أو تم إخفاء إشعارات التطبيق.</td>
+            <td>الإعدادات ← التطبيقات ← CourierTrack ← الإشعارات ← فعّل الإشعارات واسمح بها.</td>
+          </tr>
+          <tr>
+            <td>فشل التثبيت (App not installed)</td>
+            <td>وجود نسخة أخرى بنفس الحزمة أو مساحة غير كافية أو ملف تالف.</td>
+            <td>احذف النسخة القديمة من CourierTrack ثم أعد التثبيت، وتأكد من وجود مساحة كافية، وأعد تنزيل الملف إذا كان ناقصًا.</td>
+          </tr>
+          <tr>
+            <td>رسالة «لا يوجد مندوب» أو فشل الربط التلقائي</td>
+            <td>ملف المندوب غير موجود في قائمة Rider Garage أو App ID غير صحيح.</td>
+            <td>راجع المسؤول للتأكد من وجود اسمك في صفحة Drivers وربطه بالـ App ID الصحيح.</td>
+          </tr>
+          <tr>
+            <td>المواقع تتأخر بعد انقطاع الإنترنت</td>
+            <td>يتم تخزين النقاط محليًا وإرسالها عند عودة الاتصال.</td>
+            <td>لا تفعل شيئًا؛ سيتم إرسال النقاط المعلّقة تلقائيًا وبالترتيب عند عودة الإنترنت.</td>
+          </tr>
+          <tr>
+            <td>هل يوجد تتبع ولا أنا في العمل؟</td>
+            <td>التتبع يعمل فقط عند كشف عمل وولت/إيفود أو عند بدء جلسة.</td>
+            <td>إن شككت بذلك راجع المسؤول؛ التطبيق لا يخفي التتبع مطلقًا، فالإشعار الدائم يظهر كلما كان التتبع نشطًا.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>أسئلة شائعة</h2>
+      <details open>
+        <summary>هل يعمل هذا التطبيق على iPhone؟</summary>
+        <p>
+          لا. تطبيق CourierTrack مخصص لأندرويد. لأجهزة الآيفون استخدم تطبيق OwnTracks من App Store مع
+          رابط خاص بك من المسؤول — راجع «دليل تتبّع الآيفون عبر OwnTracks».
+        </p>
+      </details>
+      <details>
+        <summary>هل أحتاج إلى Google Play أو حساب Gmail؟</summary>
+        <p>لا. الملف يُثبَّت مباشرة من الرابط، ولا يحتاج متجر Play ولا حسابًا.</p>
+      </details>
+      <details>
+        <summary>هل يجب إبقاء التطبيق مفتوحًا أمامي أثناء العمل؟</summary>
+        <p>
+          لا. يمكنك استخدام وولت/إيفود بحرية؛ التطبيق يعمل في الخلفية مع إشعار دائم ظاهر. فقط لا تضغط
+          «إيقاف إجباري / Force stop» من إعدادات التطبيق.
+        </p>
+      </details>
+      <details>
+        <summary>هل يجب فتح التطبيق كل يوم؟</summary>
+        <p>
+          لا، بعد الإعداد الأول والمزامنة التلقائية يبدأ ويتوقف وحده. يُنصح فقط بفتحه مرة واحدة بعد كل
+          إعادة تشغيل للهاتف أو بعد تحديث النظام.
+        </p>
+      </details>
+      <details>
+        <summary>ما البيانات التي يُرسلها التطبيق؟</summary>
+        <p>
+          موقعك (الإحداثيات، الدقة، السرعة والاتجاه عند توفرها) ووقت النقطة أثناء جلسة التتبع فقط. لا يقرأ
+          محتوى إشعاراتك ولا يرسل رسائلك أو صورك.
+        </p>
+      </details>
+      <details>
+        <summary>كيف أحدّث التطبيق؟</summary>
+        <p>
+          نزّل أحدث ملف APK من لوحة التحكم (نفس زر التحميل) وثبّته فوق النسخة القديمة — لا تحذف القديمة
+          أولًا حتى تبقى الإعدادات. إذا رفض التثبيت فوق القديمة احذفها ثم ثبّت الجديدة.
+        </p>
+      </details>
+      <details>
+        <summary>أريد إنهاء التتبع تمامًا (تسجيل الخروج)</summary>
+        <p>
+          من داخل التطبيق: <span class="path">Settings ← Logout</span>. سيتم إيقاف التتبع التلقائي وإنهاء أي
+          جلسة نشطة ومسح بيانات الدخول. لإعادة التفعيل سجّل الدخول/الربط مرة أخرى.
+        </p>
+      </details>
+    </section>
+
+    <section class="admin">
+      <h2>ملحق للمسؤول</h2>
+      <ul>
+        <li>ملف التثبيت المنشور: <code>public/downloads/CourierTrack-android.apk</code> (حزمة التطوير
+          <code>com.couriertrack.app.debug</code>، الإصدار <code>1.0.0-debug</code>، <code>minSdk 26</code>).</li>
+        <li>لتحديث التطبيق: استبدل الملف بنفس الاسم بعد البناء ثم ادفع التغيير إلى <code>main</code>
+          (ينشر Vercel الملف الجديد تلقائيًا).</li>
+        <li>المصدر والبناء والاختبار: <code>couriertrack/README.md</code> و<code>couriertrack/docs/TESTING.md</code>.</li>
+        <li>الرابط الدائم للتحميل: <code>/downloads/CourierTrack-android.apk</code>.</li>
+      </ul>
+      <div class="toolbar">
+        <button type="button" class="print-btn" onclick="window.print()">طباعة / حفظ كملف PDF</button>
+      </div>
+    </section>
+
+    <div class="footer">
+      Rider Garage — دليل استخدام تطبيق CourierTrack للأندرويد · يمكن طباعة هذه الصفحة أو حفظها PDF من زر الطباعة.
+    </div>
+  </div>
+</body>
+</html>
