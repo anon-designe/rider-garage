@@ -152,6 +152,7 @@ export function DriversSection() {
     return filterPassed.filter((d) =>
       d.name.toLowerCase().includes(q) ||
       d.phone.toLowerCase().includes(q) ||
+      (d.appId?.toLowerCase().includes(q) ?? false) ||
       (d.preferredBikeType?.toLowerCase().includes(q) ?? false)
     );
   }, [filterPassed, query]);
@@ -298,7 +299,7 @@ export function DriversSection() {
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search by name, phone, email…"
+          placeholder="Search by name, phone, App ID…"
           className="glass-panel w-full rounded-2xl border-0 py-3 pl-11 pr-10 text-sm text-surface-900 placeholder-slate-400 ring-1 ring-white/60 outline-none transition-all focus:ring-2 focus:ring-brand-400 focus:shadow-md"
         />
         {query && (
