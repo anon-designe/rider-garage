@@ -34,7 +34,6 @@ export const Sidebar = memo(function Sidebar() {
     if (item.href === "/garages") return permissions.canViewGarages;
     if (item.href === "/bikes") return permissions.canViewBikes;
     if (item.href === "/drivers") return permissions.canViewDrivers;
-    if (item.href === "/automation") return permissions.canViewDrivers;
     if (item.href === "/reports") return permissions.canViewReports;
     if (item.href === "/settings") return permissions.canViewSettings;
     if (item.href === "/control-panel") return permissions.canManageUsers;

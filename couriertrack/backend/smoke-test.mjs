@@ -432,64 +432,6 @@ async function run() {
     assert.equal(clamped.json.data.page_size, 100);
   });
 
-  await check("no-app automation event links by App ID + phone and drives a full session", async () => {
-    // Added late so the auto-link check above still sees exactly one configured driver.
-    fakeDriverDb["DRV-888"] = { name: "Automation Test", appId: "2222222", phone: "6900000002" };
-    const identity = { app_id: "2222222", phone: "+30 6900000002", device_id: "android-macro" };
-
-    const missing = await api("POST", "/api/automation/event", {
-      body: { app_id: "2222222", event: "start" },
-    });
-    assert.equal(missing.status, 422);
-
-    const unknown = await api("POST", "/api/automation/event", {
-      body: { ...identity, app_id: "0000000" },
-    });
-    assert.equal(unknown.status, 404);
-
-    const started = await api("POST", "/api/automation/event", {
-      body: { ...identity, event: "start", platform: "EFOOD" },
-    });
-    assert.equal(started.status, 200);
-    assert.equal(started.json.data.platform, "EFOOD");
-    assert.equal(started.json.data.courier_id, "DRV-888");
-
-    const location = await api("POST", "/api/automation/event", {
-      body: {
-        ...identity,
-        event: "location",
-        latitude: 37.9838,
-        longitude: 23.7275,
-        accuracy: 12,
-      },
-    });
-    assert.equal(location.status, 200);
-    assert.equal(location.json.data.accepted, true);
-    assert.equal(location.json.data.point_count, 1);
-
-    const ended = await api("POST", "/api/automation/event", {
-      body: { ...identity, event: "end" },
-    });
-    assert.equal(ended.status, 200);
-
-    const orphan = await api("POST", "/api/automation/event", {
-      body: { ...identity, event: "location", latitude: 37.98, longitude: 23.72, accuracy: 10 },
-    });
-    assert.equal(orphan.status, 409);
-
-    const badEvent = await api("POST", "/api/automation/event", {
-      body: { ...identity, event: "dance" },
-    });
-    assert.equal(badEvent.status, 422);
-
-    // The automation driver's session must not leak into the Android driver's history.
-    const history = await api("GET", "/api/tracking/sessions?page=1&page_size=20", {
-      token: accessToken,
-    });
-    assert.equal(history.json.data.total, 2);
-    delete fakeDriverDb["DRV-888"];
-  });
-
   await check("state persists across a server restart", async () => {
     child.kill("SIGTERM");
     await new Promise((resolve) => child.once("exit", resolve));

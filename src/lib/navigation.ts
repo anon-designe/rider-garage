@@ -6,7 +6,6 @@ import {
   Users,
   BarChart3,
   Warehouse,
-  Smartphone,
   type LucideIcon,
 } from "lucide-react";
 
@@ -44,12 +43,6 @@ export const navItems: NavItem[] = [
     href: "/drivers",
     icon: Users,
     description: "Rider profiles and assignments",
-  },
-  {
-    title: "Tracking setup",
-    href: "/automation",
-    icon: Smartphone,
-    description: "No-app Shortcuts / MacroDroid pairing",
   },
   {
     title: "Reports",

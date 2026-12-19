@@ -7,7 +7,6 @@
  *   POST /api/auth/pair        (App ID pairing from the Rider Garage drivers list)
  *   POST /api/auth/auto        (zero-touch device linking to the default courier)
  *   POST /api/auth/refresh
- *   POST /api/automation/event  (single call for Shortcuts / MacroDroid, no-app clients)
  *   POST /api/tracking/sessions/start
  *   POST /api/tracking/location
  *   POST /api/tracking/sessions/end
@@ -331,16 +330,6 @@ function normalizeIdentifier(value: unknown): string {
 
 function normalizePhone(value: unknown): string {
   return typeof value === "string" ? value.replace(/[\s\-().]/g, "") : "";
-}
-
-/** Phone comparison that tolerates a leading country code (e.g. +30) on either side. */
-function phonesMatch(a: unknown, b: unknown): boolean {
-  const left = typeof a === "string" ? a.replace(/\D/g, "") : "";
-  const right = typeof b === "string" ? b.replace(/\D/g, "") : "";
-  return (
-    Boolean(left && right) &&
-    (left === right || left.endsWith(right) || right.endsWith(left))
-  );
 }
 
 async function findUserByIdentifier(identifier: string): Promise<StoredUser | null> {
@@ -895,90 +884,6 @@ export async function handleListSessions(request: Request): Promise<Response> {
         has_more: offset + items.length < total,
       },
     });
-  } catch (error) {
-    return handleError(error);
-  }
-}
-
-/**
- * Single entry point for no-app automations (iOS Shortcuts / Android MacroDroid).
- *
- * The automation identifies the driver with the App ID + phone already stored in Rider Garage
- * instead of carrying a bearer token (which would expire/rotate). Internally we issue a short-lived
- * token and reuse the normal tracking handlers, so the API contract and stored data stay identical.
- *
- * Security caveat: App ID + phone is the same weak factor as `/api/auth/pair`. Use only for a
- * trusted fleet; replace with a per-driver one-time secret before wider rollout.
- */
-export async function handleAutomationEvent(request: Request): Promise<Response> {
-  try {
-    const body = await readJson(request);
-    const appId = typeof body.app_id === "string" ? body.app_id.trim() : "";
-    const phoneRaw = typeof body.phone === "string" ? body.phone.trim() : "";
-    if (!appId || !phoneRaw) {
-      return fail(422, "app_id and phone are required");
-    }
-
-    const drivers = await listDriversInFirebase();
-    const driver = drivers.find(
-      (candidate) =>
-        String(candidate.appId || "").trim() === appId &&
-        phonesMatch(candidate.phone, phoneRaw),
-    );
-    if (!driver) return fail(404, "No Rider Garage driver matches this App ID and phone");
-
-    const user = await userForDriver(driver);
-    const tokens = await issueTokens(user);
-    const event = String(body.event || "").trim().toLowerCase();
-    const deviceId =
-      typeof body.device_id === "string" && body.device_id.trim()
-        ? body.device_id.trim()
-        : `automation-${driver.id}`;
-
-    const call = (payload: Record<string, unknown>): Request =>
-      new Request("https://automation.couriertrack.local/", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${tokens.access_token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
-
-    if (event === "start") {
-      return handleStartSession(call({ platform: body.platform ?? "WOLT", device_id: deviceId }));
-    }
-
-    if (event === "location" || event === "ping") {
-      const explicit =
-        typeof body.session_id === "string" && body.session_id.trim() ? body.session_id.trim() : "";
-      const sessionId =
-        explicit || (await stateGet<string>(`activeSessions/${encodeURIComponent(driver.id)}`));
-      if (!sessionId) return fail(409, "No active tracking session for this driver");
-      return handleLocation(
-        call({
-          session_id: sessionId,
-          latitude: body.latitude,
-          longitude: body.longitude,
-          accuracy: body.accuracy,
-          speed: body.speed,
-          bearing: body.bearing,
-          altitude: body.altitude,
-          timestamp: body.timestamp,
-        }),
-      );
-    }
-
-    if (event === "end" || event === "stop") {
-      const explicit =
-        typeof body.session_id === "string" && body.session_id.trim() ? body.session_id.trim() : "";
-      const sessionId =
-        explicit || (await stateGet<string>(`activeSessions/${encodeURIComponent(driver.id)}`));
-      if (!sessionId) return fail(409, "No active tracking session for this driver");
-      return handleEndSession(call({ session_id: sessionId }));
-    }
-
-    return fail(422, "event must be start, location/ping or end/stop");
   } catch (error) {
     return handleError(error);
   }
