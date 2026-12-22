@@ -22,7 +22,10 @@ type AttendanceContextValue = {
   records: AttendanceRecord[];
   loading: boolean;
   error: string | null;
-  addRecord: (record: Omit<AttendanceRecord, "id">) => Promise<string>;
+  addRecord: (
+    record: Omit<AttendanceRecord, "id">,
+    customId?: string
+  ) => Promise<string>;
   updateRecord: (id: string, changes: Partial<Omit<AttendanceRecord, "id">>) => Promise<void>;
   deleteRecord: (id: string) => Promise<void>;
   getRecordsByDriver: (driverId: string) => AttendanceRecord[];
@@ -79,8 +82,8 @@ export function AttendanceProvider({ children }: { children: ReactNode }) {
     setLatestByDriver(latest);
   }, [records]);
 
-  const addRecord = useCallback(async (record: Omit<AttendanceRecord, "id">): Promise<string> => {
-    return addAttendanceRecord(record);
+  const addRecord = useCallback(async (record: Omit<AttendanceRecord, "id">, customId?: string): Promise<string> => {
+    return addAttendanceRecord(record, customId);
   }, []);
 
   const updateRecord = useCallback(async (id: string, changes: Partial<Omit<AttendanceRecord, "id">>) => {

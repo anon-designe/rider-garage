@@ -20,14 +20,22 @@ export function SettingsClientPage() {
   const { addRecord } = useAttendance();
 
   const handleImport = useCallback(
-    (data: Partial<SiteData>) => {
-      /* eslint-disable @typescript-eslint/no-unused-vars */
-      if (data.drivers) data.drivers.forEach(({ id, ...rest }) => addDriver(rest));
-      if (data.bikes) data.bikes.forEach(({ id, ...rest }) => addBike(rest));
-      if (data.users) data.users.forEach(({ id, ...rest }) => addUser(rest));
-      if (data.garages) data.garages.forEach(({ id, ...rest }) => addGarage(rest));
-      if (data.attendance) data.attendance.forEach(({ id, ...rest }) => addRecord(rest));
-      /* eslint-enable @typescript-eslint/no-unused-vars */
+    async (data: Partial<SiteData>) => {
+      for (const { id, ...rest } of data.garages ?? []) {
+        await addGarage(rest, id || undefined);
+      }
+      for (const { id, ...rest } of data.users ?? []) {
+        await addUser(rest, id || undefined);
+      }
+      for (const { id, ...rest } of data.drivers ?? []) {
+        await addDriver(rest, id || undefined);
+      }
+      for (const { id, ...rest } of data.bikes ?? []) {
+        await addBike(rest, id || undefined);
+      }
+      for (const { id, ...rest } of data.attendance ?? []) {
+        await addRecord(rest, id || undefined);
+      }
     },
     [addDriver, addBike, addUser, addGarage, addRecord]
   );

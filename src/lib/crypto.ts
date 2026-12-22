@@ -53,5 +53,7 @@ function generateSalt(): string {
  * Check if a hash is in the new format (salt:hash)
  */
 export function isHashedPassword(password: string): boolean {
-  return password.includes(':') && password.split(':').length === 2;
+  // The stored format from hashPassword() is exactly "<32 hex salt>:<64 hex sha256>".
+  // Checking the exact shape avoids treating a legacy plain-text password containing ":" as a hash.
+  return /^[0-9a-f]{32}:[0-9a-f]{64}$/.test(password);
 }

@@ -9,8 +9,14 @@ function stripUndefined<T extends object>(obj: T): Partial<T> {
 }
 
 export async function addAttendanceRecord(
-  record: Omit<AttendanceRecord, "id">
+  record: Omit<AttendanceRecord, "id">,
+  customId?: string
 ): Promise<string> {
+  if (customId) {
+    await set(ref(db, `attendance/${customId}`), stripUndefined(record));
+    return customId;
+  }
+
   const newRef = push(ref(db, "attendance"));
   await set(newRef, stripUndefined(record));
   return newRef.key!;

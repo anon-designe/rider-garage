@@ -1,24 +1,26 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Download,
-  Upload,
-  FileText,
-  FileSpreadsheet,
-  FileJson,
-  Sheet,
-  CheckCircle2,
   AlertTriangle,
-  Loader2,
-  Users,
   Bike,
-  Warehouse,
+  Check,
+  CheckCircle2,
   ClipboardList,
   Database,
-  X,
+  Download,
+  FileJson,
+  FileSpreadsheet,
+  FileText,
   Info,
-  Check,
+  Loader2,
+  RotateCcw,
+  Sheet,
+  ShieldCheck,
+  Upload,
+  Users,
+  Warehouse,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -111,14 +113,51 @@ const SCOPES: {
   { id: "attendance", label: "Attendance", icon: ClipboardList },
 ];
 
-const SUMMARY_LABELS: Record<string, string> = {
-  drivers: "Drivers",
-  bikes: "Bikes",
-  users: "Users",
-  garages: "Garages",
-  attendance: "Attendance",
-  deliveryCategories: "Categories",
+const SUMMARY_META: Record<
+  string,
+  { label: string; icon: React.ElementType; tone: string }
+> = {
+  drivers: {
+    label: "Drivers",
+    icon: Users,
+    tone: "bg-emerald-50 text-emerald-600 ring-emerald-200",
+  },
+  bikes: {
+    label: "Bikes",
+    icon: Bike,
+    tone: "bg-orange-50 text-orange-600 ring-orange-200",
+  },
+  users: {
+    label: "Users",
+    icon: Users,
+    tone: "bg-violet-50 text-violet-600 ring-violet-200",
+  },
+  garages: {
+    label: "Garages",
+    icon: Warehouse,
+    tone: "bg-sky-50 text-sky-600 ring-sky-200",
+  },
+  attendance: {
+    label: "Attendance",
+    icon: ClipboardList,
+    tone: "bg-amber-50 text-amber-600 ring-amber-200",
+  },
+  deliveryCategories: {
+    label: "Categories",
+    icon: Database,
+    tone: "bg-rose-50 text-rose-600 ring-rose-200",
+  },
 };
+
+function getSummaryMeta(key: string) {
+  return (
+    SUMMARY_META[key] ?? {
+      label: key,
+      icon: Database,
+      tone: "bg-surface-100 text-slate-600 ring-surface-200",
+    }
+  );
+}
 
 /* ────────────────────────────────────────────────────────────────
    Small UI atoms
@@ -134,6 +173,11 @@ function Toast({
   message: string;
   onClose: () => void;
 }) {
+  useEffect(() => {
+    const timer = window.setTimeout(onClose, 6000);
+    return () => window.clearTimeout(timer);
+  }, [onClose]);
+
   const cfg = {
     success: {
       cls: "bg-emerald-50 ring-emerald-200 text-emerald-800",
@@ -152,10 +196,14 @@ function Toast({
     },
   }[type];
   const Icon = cfg.icon;
+
   return (
     <div
-      role="status"
-      className={cn("animate-in flex items-start gap-3 rounded-xl px-4 py-3 text-sm ring-1", cfg.cls)}
+      role={type === "error" ? "alert" : "status"}
+      className={cn(
+        "animate-in flex items-start gap-3 rounded-xl px-4 py-3 text-sm ring-1",
+        cfg.cls
+      )}
     >
       <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", cfg.iconCls)} strokeWidth={2} />
       <span className="flex-1 leading-snug">{message}</span>
@@ -171,16 +219,28 @@ function Toast({
   );
 }
 
-function StepLabel({ step, title, hint }: { step: number; title: string; hint?: string }) {
+function StepLabel({
+  step,
+  title,
+  hint,
+}: {
+  step: number;
+  title: string;
+  hint?: string;
+}) {
   return (
     <div className="mb-3 flex items-center justify-between gap-3">
       <div className="flex items-center gap-2">
-        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[10px] font-bold text-white shadow-sm shadow-brand-200">
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-[10px] font-bold text-white shadow-sm shadow-brand-200">
           {step}
         </span>
-        <p className="text-xs font-bold uppercase tracking-wider text-surface-700">{title}</p>
+        <p className="text-xs font-bold uppercase tracking-wider text-surface-700">
+          {title}
+        </p>
       </div>
-      {hint && <span className="text-[11px] font-medium text-slate-400">{hint}</span>}
+      {hint && (
+        <span className="text-[11px] font-medium text-slate-400">{hint}</span>
+      )}
     </div>
   );
 }
@@ -192,10 +252,17 @@ function ExportPanel({ data }: { data: ExtendedSiteData }) {
   const [format, setFormat] = useState<FormatId>("excel");
   const [scope, setScope] = useState<DataScope>("all");
   const [loading, setLoading] = useState(false);
-  const [toast, setToast] = useState<{ type: ToastType; msg: string } | null>(null);
+  const [toast, setToast] = useState<{ type: ToastType; msg: string } | null>(
+    null
+  );
 
   const counts: Record<DataScope, number> = {
-    all: data.drivers.length + data.bikes.length + data.users.length + data.garages.length + data.attendance.length,
+    all:
+      data.drivers.length +
+      data.bikes.length +
+      data.users.length +
+      data.garages.length +
+      data.attendance.length,
     drivers: data.drivers.length,
     bikes: data.bikes.length,
     users: data.users.length,
@@ -211,9 +278,15 @@ function ExportPanel({ data }: { data: ExtendedSiteData }) {
       else if (format === "excel") await exportExcel(data, scope);
       else if (format === "pdf") await exportPDF(data, scope);
       else if (format === "csv") exportCSV(data, scope);
-      setToast({ type: "success", msg: `Exported successfully as ${FORMATS.find((f) => f.id === format)?.label}.` });
+      setToast({
+        type: "success",
+        msg: `Your ${FORMATS.find((f) => f.id === format)?.label} export has been downloaded.`,
+      });
     } catch (e) {
-      setToast({ type: "error", msg: `Export failed: ${e instanceof Error ? e.message : "Unknown error"}` });
+      setToast({
+        type: "error",
+        msg: `Export failed: ${e instanceof Error ? e.message : "Unknown error"}`,
+      });
     } finally {
       setLoading(false);
     }
@@ -223,10 +296,13 @@ function ExportPanel({ data }: { data: ExtendedSiteData }) {
   const selectedScope = SCOPES.find((s) => s.id === scope)!;
   const SelectedIcon = selectedFmt.icon;
   const disabled = loading || counts[scope] === 0;
+  const includedScopes = SCOPES.filter(
+    (s) => s.id !== "all" && (scope === "all" || s.id === scope)
+  );
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_252px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
         <div className="space-y-6">
           {/* Format selector */}
           <div>
@@ -259,12 +335,16 @@ function ExportPanel({ data }: { data: ExtendedSiteData }) {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5">
-                        <span className="truncate text-sm font-bold text-surface-900">{f.label}</span>
+                        <span className="truncate text-sm font-bold text-surface-900">
+                          {f.label}
+                        </span>
                         <span className="shrink-0 rounded bg-surface-100 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-slate-500">
                           {f.ext}
                         </span>
                       </span>
-                      <span className="mt-0.5 block truncate text-[11px] text-slate-400">{f.desc}</span>
+                      <span className="mt-0.5 block truncate text-[11px] text-slate-400">
+                        {f.desc}
+                      </span>
                     </span>
                     <span
                       className={cn(
@@ -305,18 +385,27 @@ function ExportPanel({ data }: { data: ExtendedSiteData }) {
                     <span
                       className={cn(
                         "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1",
-                        active ? "bg-white/15 text-white ring-white/20" : "bg-surface-100 text-slate-500 ring-surface-200"
+                        active
+                          ? "bg-white/15 text-white ring-white/20"
+                          : "bg-surface-100 text-slate-500 ring-surface-200"
                       )}
                     >
                       <Icon className="h-4 w-4" strokeWidth={1.8} />
                     </span>
-                    <span className={cn("min-w-0 flex-1 truncate text-xs font-bold", active ? "text-white" : "text-surface-800")}>
+                    <span
+                      className={cn(
+                        "min-w-0 flex-1 truncate text-xs font-bold",
+                        active ? "text-white" : "text-surface-800"
+                      )}
+                    >
                       {s.label}
                     </span>
                     <span
                       className={cn(
                         "rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums",
-                        active ? "bg-white/20 text-white" : "bg-surface-100 text-slate-500"
+                        active
+                          ? "bg-white/20 text-white"
+                          : "bg-surface-100 text-slate-500"
                       )}
                     >
                       {counts[s.id].toLocaleString()}
@@ -331,14 +420,27 @@ function ExportPanel({ data }: { data: ExtendedSiteData }) {
         {/* Summary card */}
         <aside className="lg:sticky lg:top-4 lg:self-start">
           <div className="rounded-2xl border border-surface-200 bg-gradient-to-b from-white to-surface-50/80 p-4 shadow-sm">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Export Summary</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+              Export Summary
+            </p>
 
             <div className="mt-3 flex items-center gap-3">
-              <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1", selectedFmt.bg, selectedFmt.ring)}>
-                <SelectedIcon className={cn("h-5 w-5", selectedFmt.color)} strokeWidth={1.8} />
+              <span
+                className={cn(
+                  "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1",
+                  selectedFmt.bg,
+                  selectedFmt.ring
+                )}
+              >
+                <SelectedIcon
+                  className={cn("h-5 w-5", selectedFmt.color)}
+                  strokeWidth={1.8}
+                />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-surface-900">{selectedFmt.label}</p>
+                <p className="truncate text-sm font-bold text-surface-900">
+                  {selectedFmt.label}
+                </p>
                 <p className="text-[11px] text-slate-400">{selectedFmt.ext} file</p>
               </div>
             </div>
@@ -346,12 +448,45 @@ function ExportPanel({ data }: { data: ExtendedSiteData }) {
             <div className="mt-4 space-y-2 border-t border-surface-200 pt-3 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-slate-400">Scope</span>
-                <span className="truncate font-semibold text-surface-800">{selectedScope.label}</span>
+                <span className="truncate font-semibold text-surface-800">
+                  {selectedScope.label}
+                </span>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-slate-400">Records</span>
-                <span className="font-bold tabular-nums text-surface-900">{counts[scope].toLocaleString()}</span>
+                <span className="font-bold tabular-nums text-surface-900">
+                  {counts[scope].toLocaleString()}
+                </span>
               </div>
+            </div>
+
+            <div className="mt-3 border-t border-surface-200 pt-3">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Includes
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {includedScopes.map((s) => {
+                  const Icon = s.icon;
+                  return (
+                    <span
+                      key={s.id}
+                      className="inline-flex items-center gap-1 rounded-md bg-surface-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500"
+                    >
+                      <Icon className="h-3 w-3" />
+                      {s.label}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-3 rounded-xl bg-surface-50 px-2.5 py-2 ring-1 ring-surface-200/70">
+              <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                File name
+              </p>
+              <p className="mt-0.5 truncate font-mono text-[10px] text-slate-500">
+                rider-garage-{scope}-YYYY-MM-DD{selectedFmt.ext}
+              </p>
             </div>
 
             <button
@@ -359,13 +494,17 @@ function ExportPanel({ data }: { data: ExtendedSiteData }) {
               onClick={handleExport}
               disabled={disabled}
               className={cn(
-                "mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all",
+                "focus-ring mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all",
                 disabled
                   ? "cursor-not-allowed bg-surface-200 text-slate-400"
                   : "bg-brand-600 text-white shadow-md shadow-brand-200/50 hover:bg-brand-700 active:scale-[0.98]"
               )}
             >
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+              {loading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="h-4 w-4" />
+              )}
               {loading ? "Exporting…" : "Export Now"}
             </button>
 
@@ -378,7 +517,13 @@ function ExportPanel({ data }: { data: ExtendedSiteData }) {
         </aside>
       </div>
 
-      {toast && <Toast type={toast.type} message={toast.msg} onClose={() => setToast(null)} />}
+      {toast && (
+        <Toast
+          type={toast.type}
+          message={toast.msg}
+          onClose={() => setToast(null)}
+        />
+      )}
     </div>
   );
 }
@@ -387,23 +532,42 @@ function ExportPanel({ data }: { data: ExtendedSiteData }) {
    Import Panel
    ──────────────────────────────────────────────────────────────── */
 type ImportPanelProps = {
-  onImport: (data: Partial<SiteData>) => void;
+  onImport: (data: Partial<SiteData>) => void | Promise<void>;
 };
 
 function ImportPanel({ onImport }: ImportPanelProps) {
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [pendingData, setPendingData] = useState<Partial<SiteData> | null>(null);
   const [confirmed, setConfirmed] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const processFile = useCallback(async (file: File) => {
+  const resetFile = useCallback(() => {
+    setFileName(null);
+    setResult(null);
+    setPendingData(null);
     setConfirmed(false);
+    setImportError(null);
+    setDragging(false);
+    if (inputRef.current) inputRef.current.value = "";
+  }, []);
+
+  const processFile = useCallback(async (file: File) => {
+    const MAX_IMPORT_BYTES = 10 * 1024 * 1024; // 10 MB
+    setConfirmed(false);
+    setImportError(null);
     setPendingData(null);
     setResult(null);
     setFileName(file.name);
+    if (file.size > MAX_IMPORT_BYTES) {
+      setResult({ ok: false, error: "File is too large. Maximum allowed size is 10 MB." });
+      setLoading(false);
+      return;
+    }
     setLoading(true);
 
     const ext = file.name.split(".").pop()?.toLowerCase();
@@ -417,6 +581,10 @@ function ImportPanel({ onImport }: ImportPanelProps) {
         if (parsed.ok && parsed.data) setPendingData(parsed.data);
         setLoading(false);
       };
+      reader.onerror = () => {
+        setResult({ ok: false, error: "Could not read the selected file." });
+        setLoading(false);
+      };
       reader.readAsText(file);
     } else if (ext === "xlsx" || ext === "xls" || ext === "csv") {
       const reader = new FileReader();
@@ -427,14 +595,25 @@ function ImportPanel({ onImport }: ImportPanelProps) {
           setResult(parsed);
           if (parsed.ok && parsed.data) setPendingData(parsed.data);
         } catch {
-          setResult({ ok: false, error: "Failed to parse Excel file. Make sure it is a valid workbook." });
+          setResult({
+            ok: false,
+            error: "Failed to parse Excel file. Make sure it is a valid workbook.",
+          });
         } finally {
           setLoading(false);
         }
       };
+      reader.onerror = () => {
+        setResult({ ok: false, error: "Could not read the selected file." });
+        setLoading(false);
+      };
       reader.readAsArrayBuffer(file);
     } else {
-      setResult({ ok: false, error: "Unsupported file format. Please upload a .json, .xlsx, .xls, or .csv file." });
+      setResult({
+        ok: false,
+        error:
+          "Unsupported file format. Please upload a .json, .xlsx, .xls, or .csv file.",
+      });
       setLoading(false);
     }
   }, []);
@@ -442,57 +621,73 @@ function ImportPanel({ onImport }: ImportPanelProps) {
   function onDrop(e: React.DragEvent) {
     e.preventDefault();
     setDragging(false);
+    if (loading || importing) return;
     const file = e.dataTransfer.files[0];
-    if (file) processFile(file);
+    if (file) void processFile(file);
   }
 
   function onInputChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (file) processFile(file);
+    if (file) void processFile(file);
     e.target.value = "";
   }
 
-  function handleConfirm() {
-    if (!pendingData) return;
-    onImport(pendingData);
-    setConfirmed(true);
-    setPendingData(null);
+  async function handleConfirm() {
+    if (!pendingData || importing) return;
+    setImporting(true);
+    setImportError(null);
+    try {
+      await onImport(pendingData);
+      setConfirmed(true);
+      setPendingData(null);
+    } catch (e) {
+      setImportError(
+        e instanceof Error ? e.message : "Import failed. Please try again."
+      );
+    } finally {
+      setImporting(false);
+    }
   }
 
   const openPicker = () => {
-    if (!loading) inputRef.current?.click();
+    if (!loading && !importing) inputRef.current?.click();
   };
+
+  const busy = loading || importing;
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_252px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
         <div className="space-y-4">
           {/* Drop zone */}
           <div
             role="button"
-            tabIndex={loading ? -1 : 0}
+            tabIndex={busy ? -1 : 0}
             aria-label="Upload a backup file"
             aria-busy={loading}
+            aria-disabled={busy}
             onDragOver={(e) => {
               e.preventDefault();
-              setDragging(true);
+              if (!busy) setDragging(true);
             }}
             onDragLeave={() => setDragging(false)}
             onDrop={onDrop}
             onClick={openPicker}
             onKeyDown={(e) => {
-              if (!loading && (e.key === "Enter" || e.key === " ")) {
+              if (!busy && (e.key === "Enter" || e.key === " ")) {
                 e.preventDefault();
                 openPicker();
               }
             }}
             className={cn(
               "focus-ring relative flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-all",
-              loading
+              importing
                 ? "cursor-wait border-brand-200 bg-brand-50/20"
-                : dragging
-                  ? "cursor-pointer border-brand-400 bg-brand-50 shadow-inner ring-4 ring-brand-100"
-                  : "cursor-pointer border-surface-300 bg-surface-50/60 hover:border-brand-300 hover:bg-brand-50/40"
+                : loading
+                  ? "cursor-wait border-brand-200 bg-brand-50/20"
+                  : dragging
+                    ? "cursor-pointer border-brand-400 bg-brand-50 shadow-inner ring-4 ring-brand-100"
+                    : "cursor-pointer border-surface-300 bg-surface-50/60 hover:border-brand-300 hover:bg-brand-50/40"
             )}
           >
             <input
@@ -501,19 +696,19 @@ function ImportPanel({ onImport }: ImportPanelProps) {
               accept=".json,.xlsx,.xls,.csv"
               className="hidden"
               onChange={onInputChange}
-              disabled={loading}
+              disabled={busy}
             />
             <span
               className={cn(
                 "flex h-14 w-14 items-center justify-center rounded-2xl ring-1 transition-all",
                 dragging
                   ? "scale-105 bg-brand-600 text-white shadow-lg ring-brand-500 shadow-brand-200"
-                  : loading
+                  : loading || importing
                     ? "bg-brand-50 text-brand-600 ring-brand-100"
                     : "bg-white text-brand-600 shadow-sm ring-surface-200"
               )}
             >
-              {loading ? (
+              {busy ? (
                 <Loader2 className="h-6 w-6 animate-spin" />
               ) : (
                 <Upload className="h-6 w-6" strokeWidth={1.8} />
@@ -522,10 +717,18 @@ function ImportPanel({ onImport }: ImportPanelProps) {
 
             <div>
               <p className="text-sm font-bold text-surface-900">
-                {loading ? "Parsing your file…" : dragging ? "Drop the file to upload" : "Drop a backup file here"}
+                {importing
+                  ? "Importing your data…"
+                  : loading
+                    ? "Parsing your file…"
+                    : dragging
+                      ? "Drop the file to upload"
+                      : "Drop a backup file here"}
               </p>
               <p className="mt-1 text-xs text-slate-400">
-                {dragging ? "Release to start reading the file" : "or click to browse — JSON, Excel, or CSV"}
+                {dragging
+                  ? "Release to start reading the file"
+                  : "or click to browse — JSON, Excel, or CSV"}
               </p>
             </div>
 
@@ -539,14 +742,30 @@ function ImportPanel({ onImport }: ImportPanelProps) {
                 </span>
               ))}
             </div>
+          </div>
 
-            {fileName && !dragging && (
-              <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 ring-1 ring-brand-200">
-                <FileText className="h-3.5 w-3.5 shrink-0" />
+          {/* Selected file */}
+          {fileName && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-surface-200 bg-white px-3 py-2 shadow-sm">
+              <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-surface-800">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600 ring-1 ring-brand-100">
+                  <FileText className="h-3.5 w-3.5" />
+                </span>
                 <span className="truncate">{fileName}</span>
               </span>
-            )}
-          </div>
+              {!busy && (
+                <button
+                  type="button"
+                  onClick={resetFile}
+                  aria-label="Remove selected file"
+                  title="Remove selected file"
+                  className="focus-ring rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-surface-100 hover:text-surface-700"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          )}
 
           {/* Parse result */}
           {result && (
@@ -565,44 +784,96 @@ function ImportPanel({ onImport }: ImportPanelProps) {
                       <CheckCircle2 className="h-4 w-4" strokeWidth={2} />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-emerald-900">File parsed successfully</p>
+                      <p className="text-sm font-bold text-emerald-900">
+                        File parsed successfully
+                      </p>
                       <p className="mt-0.5 text-[11px] text-emerald-700/80">
                         Review the detected records before importing.
                       </p>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {Object.entries(result.summary).map(([key, count]) => (
-                      <div key={key} className="rounded-xl bg-white px-3 py-2 ring-1 ring-emerald-100">
-                        <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                          {SUMMARY_LABELS[key] ?? key}
-                        </p>
-                        <p className="text-base font-bold tabular-nums text-surface-900">{count}</p>
-                      </div>
-                    ))}
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {Object.entries(result.summary).map(([key, count]) => {
+                      const meta = getSummaryMeta(key);
+                      const Icon = meta.icon;
+                      return (
+                        <div
+                          key={key}
+                          className="flex items-center gap-2.5 rounded-xl bg-white px-3 py-2.5 ring-1 ring-emerald-100"
+                        >
+                          <span
+                            className={cn(
+                              "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ring-1",
+                              meta.tone
+                            )}
+                          >
+                            <Icon className="h-3.5 w-3.5" strokeWidth={2} />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                              {meta.label}
+                            </p>
+                            <p className="text-sm font-bold tabular-nums text-surface-900">
+                              {count.toLocaleString()}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
 
                   {confirmed ? (
-                    <div className="flex items-center gap-2 rounded-xl bg-emerald-100/70 px-3 py-2 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200">
-                      <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={2} />
-                      Data imported into current session.
+                    <div className="flex flex-col gap-2 rounded-xl bg-emerald-100/70 px-3 py-2.5 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200 sm:flex-row sm:items-center sm:justify-between">
+                      <span className="flex items-center gap-2">
+                        <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={2} />
+                        Data imported successfully.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={resetFile}
+                        className="focus-ring inline-flex items-center justify-center gap-1.5 self-start rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200 transition-colors hover:bg-emerald-50 sm:self-auto"
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        Import another
+                      </button>
                     </div>
                   ) : (
                     <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
                       <div className="flex items-start gap-2">
-                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" strokeWidth={2} />
+                        <AlertTriangle
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500"
+                          strokeWidth={2}
+                        />
                         <p className="text-[11px] leading-relaxed text-amber-800">
-                          Importing will replace the currently loaded data for the matched categories.
+                          Importing merges into your current data: existing
+                          records with the same ID are updated, and new records
+                          are added.
                         </p>
                       </div>
+                      {importError && (
+                        <div className="mt-2.5 flex items-start gap-2 rounded-lg bg-rose-50 px-2.5 py-2 text-[11px] font-medium text-rose-700 ring-1 ring-rose-200">
+                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                          <span>{importError}</span>
+                        </div>
+                      )}
                       <button
                         type="button"
                         onClick={handleConfirm}
-                        className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm shadow-emerald-200/50 transition-all hover:bg-emerald-700 active:scale-[0.98]"
+                        disabled={importing}
+                        className={cn(
+                          "focus-ring mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold text-white shadow-sm transition-all",
+                          importing
+                            ? "cursor-wait bg-emerald-400"
+                            : "bg-emerald-600 shadow-emerald-200/50 hover:bg-emerald-700 active:scale-[0.98]"
+                        )}
                       >
-                        <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={2} />
-                        Confirm Import
+                        {importing ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={2} />
+                        )}
+                        {importing ? "Importing…" : "Confirm Import"}
                       </button>
                     </div>
                   )}
@@ -612,10 +883,20 @@ function ImportPanel({ onImport }: ImportPanelProps) {
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-600 ring-1 ring-rose-200">
                     <AlertTriangle className="h-4 w-4" strokeWidth={2} />
                   </span>
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p className="text-xs font-bold text-rose-800">Import failed</p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-rose-700">{result.error}</p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-rose-700">
+                      {result.error}
+                    </p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={resetFile}
+                    className="focus-ring shrink-0 rounded-lg p-1 text-rose-400 transition-colors hover:bg-rose-100 hover:text-rose-700"
+                    aria-label="Dismiss error"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
                 </div>
               )}
             </div>
@@ -635,9 +916,12 @@ function ImportPanel({ onImport }: ImportPanelProps) {
               {[
                 "Upload a JSON, Excel, or CSV export file.",
                 "Review the detected records before confirming.",
-                "Confirm to replace matching data currently loaded.",
+                "Confirm to merge — matching IDs are updated.",
               ].map((text, index) => (
-                <li key={text} className="flex gap-2.5 text-[11px] leading-relaxed text-slate-500">
+                <li
+                  key={text}
+                  className="flex gap-2.5 text-[11px] leading-relaxed text-slate-500"
+                >
                   <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white text-[9px] font-bold text-slate-500 ring-1 ring-surface-200">
                     {index + 1}
                   </span>
@@ -645,10 +929,13 @@ function ImportPanel({ onImport }: ImportPanelProps) {
                 </li>
               ))}
             </ol>
-            <p className="mt-3 border-t border-surface-200 pt-3 text-[10px] leading-relaxed text-slate-400">
-              Editing in Excel or Google Sheets? Export JSON from this system first, make your edits,
-              then import it back here.
-            </p>
+            <div className="mt-3 flex items-start gap-2 border-t border-surface-200 pt-3 text-[10px] leading-relaxed text-slate-400">
+              <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+              <span>
+                Tip: export a JSON backup from this system first, edit it, then
+                import it back here to restore your changes.
+              </span>
+            </div>
           </div>
         </aside>
       </div>
@@ -662,11 +949,12 @@ function ImportPanel({ onImport }: ImportPanelProps) {
 type ActiveTab = "export" | "import";
 
 type ImportExportSectionProps = {
-  onImport: (data: Partial<SiteData>) => void;
+  onImport: (data: Partial<SiteData>) => void | Promise<void>;
 };
 
 export function SettingsSection({ onImport }: ImportExportSectionProps) {
   const [tab, setTab] = useState<ActiveTab>("export");
+  const tabListRef = useRef<HTMLDivElement>(null);
   const { drivers } = useDrivers();
   const { bikes } = useBikes();
   const { users } = useUsers();
@@ -674,12 +962,45 @@ export function SettingsSection({ onImport }: ImportExportSectionProps) {
   const { records: attendance } = useAttendance();
   const { deliveryCategories } = useDeliveryCategories();
 
-  const data: ExtendedSiteData = { drivers, bikes, users, garages, attendance, deliveryCategories };
+  const data: ExtendedSiteData = {
+    drivers,
+    bikes,
+    users,
+    garages,
+    attendance,
+    deliveryCategories,
+  };
 
   const tabs: { id: ActiveTab; label: string; icon: React.ElementType }[] = [
     { id: "export", label: "Export", icon: Download },
     { id: "import", label: "Import", icon: Upload },
   ];
+
+  const subtitle =
+    tab === "export"
+      ? "Download a backup of your fleet data as PDF, Excel, CSV, or JSON."
+      : "Restore data from a JSON, Excel, or CSV backup file.";
+
+  function handleTabKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const nextTab: ActiveTab =
+      event.key === "Home"
+        ? "export"
+        : event.key === "End"
+          ? "import"
+          : tab === "export"
+            ? "import"
+            : "export";
+    setTab(nextTab);
+    const tabEls = tabListRef.current?.querySelectorAll<HTMLButtonElement>(
+      '[role="tab"]'
+    );
+    if (tabEls) {
+      const target = nextTab === "export" ? tabEls[0] : tabEls[1];
+      target?.focus();
+    }
+  }
 
   return (
     <div className="glass-panel overflow-hidden rounded-2xl ring-1 ring-white/60">
@@ -691,34 +1012,58 @@ export function SettingsSection({ onImport }: ImportExportSectionProps) {
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3.5">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-200/50">
-              {tab === "export" ? <Download className="h-5 w-5" /> : <Upload className="h-5 w-5" />}
+              {tab === "export" ? (
+                <Download className="h-5 w-5" />
+              ) : (
+                <Upload className="h-5 w-5" />
+              )}
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-base font-extrabold text-surface-900 sm:text-lg">Import &amp; Export</h3>
-                <span className="rounded-full bg-brand-100/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-700 ring-1 ring-brand-200/70">
+                <h3 className="text-base font-extrabold text-surface-900 sm:text-lg">
+                  Import &amp; Export
+                </h3>
+                <span
+                  className={cn(
+                    "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ring-1",
+                    tab === "export"
+                      ? "bg-brand-100/80 text-brand-700 ring-brand-200/70"
+                      : "bg-emerald-100/80 text-emerald-700 ring-emerald-200/70"
+                  )}
+                >
                   {tab === "export" ? "Backup" : "Restore"}
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
-                Transfer your data in multiple formats — PDF, Excel, Google Sheets CSV, or JSON.
+                {subtitle}
               </p>
             </div>
           </div>
 
           {/* Tab switcher */}
-          <div className="flex shrink-0 self-start rounded-xl bg-surface-100 p-1 ring-1 ring-surface-200 sm:self-auto">
+          <div
+            ref={tabListRef}
+            role="tablist"
+            aria-label="Import and export tabs"
+            onKeyDown={handleTabKeyDown}
+            className="flex shrink-0 self-start rounded-xl bg-surface-100 p-1 ring-1 ring-surface-200 sm:self-auto"
+          >
             {tabs.map((t) => {
               const Icon = t.icon;
+              const selected = tab === t.id;
               return (
                 <button
                   key={t.id}
                   type="button"
+                  role="tab"
+                  id={`settings-tab-${t.id}`}
+                  aria-selected={selected}
+                  aria-controls={`settings-panel-${t.id}`}
+                  tabIndex={selected ? 0 : -1}
                   onClick={() => setTab(t.id)}
-                  aria-pressed={tab === t.id}
                   className={cn(
                     "focus-ring inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition-all sm:text-sm",
-                    tab === t.id
+                    selected
                       ? "bg-brand-600 text-white shadow-md shadow-brand-200/40"
                       : "text-slate-500 hover:text-surface-900"
                   )}
@@ -733,8 +1078,18 @@ export function SettingsSection({ onImport }: ImportExportSectionProps) {
       </div>
 
       {/* Body */}
-      <div className="p-5 sm:p-6">
-        {tab === "export" ? <ExportPanel data={data} /> : <ImportPanel onImport={onImport} />}
+      <div
+        key={tab}
+        id={`settings-panel-${tab}`}
+        role="tabpanel"
+        aria-labelledby={`settings-tab-${tab}`}
+        className="animate-in p-5 sm:p-6"
+      >
+        {tab === "export" ? (
+          <ExportPanel data={data} />
+        ) : (
+          <ImportPanel onImport={onImport} />
+        )}
       </div>
     </div>
   );

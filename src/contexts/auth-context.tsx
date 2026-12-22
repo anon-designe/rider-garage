@@ -11,7 +11,9 @@ import {
 } from "react";
 import type { User, RoleId } from "@/types/user";
 import type { CustomPermissions } from "@/types/user";
-import { verifyPassword, isHashedPassword } from "@/lib/crypto";
+import { hashPassword, verifyPassword, isHashedPassword } from "@/lib/crypto";
+import { ref, update } from "firebase/database";
+import { db } from "@/lib/firebase";
 import { recordFailedAttempt, recordSuccessfulLogin, getRemainingLockoutTime } from "@/lib/rate-limiter";
 import { setLastActiveTime } from "@/lib/notification-last-active";
 
@@ -173,7 +175,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       // Check password - support both hashed and plain text for migration
       let passwordValid = false;
-      if (isHashedPassword(found.password)) {
+      const storedAsHash = isHashedPassword(found.password);
+      if (storedAsHash) {
         passwordValid = await verifyPassword(password, found.password);
       } else {
         // Legacy plain text comparison
@@ -192,12 +195,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       // Successful login - clear rate limiting
       recordSuccessfulLogin();
-      
-      setUser(found);
+
+      // Transparently migrate legacy plain-text passwords to salted hashes.
+      let sessionUser = found;
+      if (!storedAsHash) {
+        try {
+          const migratedPassword = await hashPassword(password);
+          sessionUser = { ...found, password: migratedPassword };
+          void update(ref(db, `users/${found.id}`), { password: migratedPassword }).catch(() => {});
+        } catch {
+          // Keep the legacy record working if hashing/storage fails.
+        }
+      }
+
+      setUser(sessionUser);
       // Save to localStorage if rememberMe, otherwise sessionStorage
       // Remove password before persisting & add timestamp for expiry
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { password: _, ...safeUser } = found;
+      const { password: _, ...safeUser } = sessionUser;
       const storage = rememberMe ? localStorage : sessionStorage;
       storage.setItem("rider-garage-user", JSON.stringify({ ...safeUser, __savedAt: Date.now() }));
       return null;

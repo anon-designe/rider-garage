@@ -22,6 +22,7 @@ import type { User } from "@/types/user";
 import type { Garage } from "@/types/garage";
 import type { DeliveryCategory } from "@/types/delivery-category";
 import { DELIVERY_CATEGORIES } from "@/types/delivery-category";
+import { hashPassword, isHashedPassword } from "@/lib/crypto";
 
 /* ── seed admin on first run ────────────────────────────────────── */
 const SEED_ADMIN: Omit<User, "id"> = {
@@ -32,6 +33,9 @@ const SEED_ADMIN: Omit<User, "id"> = {
   phone: "+964 770 123 4567",
   role: "admin",
 };
+
+let seedAdminRequested = false;
+let seedCategoriesRequested = false;
 
 /* ── helpers ── */
 function stripUndefined<T extends object>(obj: T): Partial<T> {
@@ -117,23 +121,41 @@ export function ControlPanelProvider({ children }: { children: ReactNode }) {
       const data = snap.val() as Record<string, Omit<User, "id">> | null;
       if (data) {
         setUsers(Object.entries(data).map(([id, u]) => ({ ...u, id })));
-      } else {
-        /* Seed admin on first run */
+      } else if (!seedAdminRequested) {
+        /* Seed admin on first run (guard against duplicate seeding from repeated null snapshots) */
+        seedAdminRequested = true;
         const adminRef = push(ref(db, "users"));
-        set(adminRef, SEED_ADMIN);
-        setUsers([{ ...SEED_ADMIN, id: adminRef.key! }]);
+        const adminId = adminRef.key!;
+        void (async () => {
+          try {
+            const seededAdmin = { ...SEED_ADMIN, password: await hashPassword(SEED_ADMIN.password) };
+            await set(adminRef, seededAdmin);
+            setUsers([{ ...seededAdmin, id: adminId }]);
+          } catch (err) {
+            seedAdminRequested = false;
+            console.warn("Failed to seed admin user", err);
+          }
+        })();
 
         /* Seed default delivery categories on first run */
-        const categoriesRef = ref(db, "deliveryCategories");
-        get(categoriesRef).then((catSnap) => {
-          if (!catSnap.exists()) {
-            const promises = DELIVERY_CATEGORIES.map(async (cat) => {
-              const catRef = push(ref(db, "deliveryCategories"));
-              await set(catRef, cat);
+        if (!seedCategoriesRequested) {
+          seedCategoriesRequested = true;
+          const categoriesRef = ref(db, "deliveryCategories");
+          get(categoriesRef)
+            .then((catSnap) => {
+              if (!catSnap.exists()) {
+                const promises = DELIVERY_CATEGORIES.map(async (cat) => {
+                  const catRef = push(ref(db, "deliveryCategories"));
+                  await set(catRef, cat);
+                });
+                return Promise.all(promises);
+              }
+            })
+            .catch((err) => {
+              seedCategoriesRequested = false;
+              console.warn("Failed to seed delivery categories", err);
             });
-            Promise.all(promises);
-          }
-        });
+        }
       }
       usersReady = true;
       checkDone();
@@ -183,7 +205,11 @@ export function ControlPanelProvider({ children }: { children: ReactNode }) {
   const addUser = useCallback(async (user: Omit<User, "id">, customId?: string): Promise<string> => {
     const userId = customId || generateUserId(users.map(u => u.id));
     const userRef = ref(db, `users/${userId}`);
-    await set(userRef, stripUndefined(user));
+    const password =
+      user.password && !isHashedPassword(user.password)
+        ? await hashPassword(user.password)
+        : user.password;
+    await set(userRef, stripUndefined({ ...user, password }));
     if (user.garageId) {
       await update(ref(db, `garages/${user.garageId}`), { managerId: userId });
     }
@@ -195,7 +221,11 @@ export function ControlPanelProvider({ children }: { children: ReactNode }) {
     if (oldUser?.role === "admin" && changes.role && changes.role !== "admin") {
       throw new Error("Cannot change the role of an Admin user.");
     }
-    await update(ref(db, `users/${id}`), stripUndefined(changes));
+    const safeChanges = { ...changes };
+    if (safeChanges.password && !isHashedPassword(safeChanges.password)) {
+      safeChanges.password = await hashPassword(safeChanges.password);
+    }
+    await update(ref(db, `users/${id}`), stripUndefined(safeChanges));
 
     const newGarageId = changes.garageId !== undefined ? changes.garageId : oldUser?.garageId;
 

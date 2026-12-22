@@ -135,7 +135,7 @@ export function BrowserNotificationsSection() {
       setMessage("Notification permission was not granted.");
     }
     setLoading(false);
-  }, [user?.id]);
+  }, [user]);
 
   const handleDisable = useCallback(async () => {
     await disableBrowserNotifications(user?.id);

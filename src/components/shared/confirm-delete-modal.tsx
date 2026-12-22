@@ -4,6 +4,7 @@ import { useState } from "react";
 import { X, AlertTriangle, Lock } from "lucide-react";
 import { useUsers } from "@/contexts/control-panel-context";
 import { useModalBehavior } from "@/hooks/use-modal";
+import { isHashedPassword, verifyPassword } from "@/lib/crypto";
 
 type ConfirmDeleteModalProps = {
   title: string;
@@ -17,14 +18,25 @@ export function ConfirmDeleteModal({ title, description, onConfirm, onCancel }: 
   const { users } = useUsers();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [checking, setChecking] = useState(false);
 
-  function handleConfirm() {
+  async function handleConfirm() {
+    if (checking) return;
     const admin = users.find((u) => u.role === "admin");
     if (!admin) {
       setError("No admin account found.");
       return;
     }
-    if (password !== admin.password) {
+    setChecking(true);
+    let valid = false;
+    try {
+      valid = isHashedPassword(admin.password)
+        ? await verifyPassword(password, admin.password)
+        : password === admin.password;
+    } finally {
+      setChecking(false);
+    }
+    if (!valid) {
       setError("Incorrect admin password.");
       setPassword("");
       return;
@@ -69,7 +81,7 @@ export function ConfirmDeleteModal({ title, description, onConfirm, onCancel }: 
               type="password"
               value={password}
               onChange={(e) => { setPassword(e.target.value); setError(""); }}
-              onKeyDown={(e) => e.key === "Enter" && handleConfirm()}
+              onKeyDown={(e) => { if (e.key === "Enter") void handleConfirm(); }}
               placeholder="Admin password"
               className="w-full rounded-xl border border-surface-200 py-2.5 pl-10 pr-4 text-sm text-surface-900 placeholder-slate-400 outline-none transition-all focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
               autoFocus
@@ -92,10 +104,11 @@ export function ConfirmDeleteModal({ title, description, onConfirm, onCancel }: 
           </button>
           <button
             type="button"
-            onClick={handleConfirm}
-            className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:bg-red-700 active:scale-[0.98]"
+            onClick={() => void handleConfirm()}
+            disabled={checking}
+            className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:bg-red-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Delete
+            {checking ? "Checking..." : "Delete"}
           </button>
         </div>
       </div>

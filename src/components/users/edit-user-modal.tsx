@@ -62,7 +62,8 @@ export function EditUserModal({ user, onSave, onChangeId, onClose, existingUsern
       setCustomId(user.id);
       setName(user.name);
       setUsername(user.username);
-      setPassword(user.password);
+      // Never preload the stored password (or its hash) into the form; blank means "unchanged".
+      setPassword("");
       setEmail(user.email);
       setPhone(user.phone);
       setRole(user.role);
@@ -98,14 +99,14 @@ export function EditUserModal({ user, onSave, onChangeId, onClose, existingUsern
     e.preventDefault();
     setValidationErrors({});
     
-    if (!name.trim() || !username.trim() || !password.trim() || !user) return;
+    if (!name.trim() || !username.trim() || !user) return;
     if (isDuplicateUsername || isDuplicateId || !hasValidGarageAssignment) return;
 
     // Validate with Zod
     const formData: UserEditFormData = {
       name,
       username,
-      password: password || undefined,
+      password: password.trim() ? password : undefined,
       email: email || undefined,
       phone: phone || undefined,
       role,
@@ -130,13 +131,11 @@ export function EditUserModal({ user, onSave, onChangeId, onClose, existingUsern
       await onChangeId(user.id, customId.trim());
     }
 
-    // Hash password if it's been changed (not the same as existing)
-    let finalPassword = password;
-    if (password !== user.password) {
-      finalPassword = await hashPassword(password);
+    const changes: Partial<Omit<User, "id">> = { name, username, email, phone, role };
+    // Only touch the password when a new one was entered; always store it hashed.
+    if (password.trim()) {
+      changes.password = await hashPassword(password);
     }
-
-    const changes: Partial<Omit<User, "id">> = { name, username, password: finalPassword, email, phone, role };
     if (role === "garage" && garageId) {
       changes.garageId = garageId;
     } else {
@@ -270,12 +269,14 @@ export function EditUserModal({ user, onSave, onChangeId, onClose, existingUsern
                 )}
               </div>
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-surface-900">Password</label>
+                <label className="text-sm font-medium text-surface-900">
+                  Password <span className="text-slate-400 text-xs font-normal">(leave blank to keep current)</span>
+                </label>
                 <div className="relative">
                   <input
                     type={showPass ? "text" : "password"}
-                    required
                     value={password}
+                    placeholder="New password"
                     onChange={(e) => { setPassword(e.target.value); setValidationErrors(prev => ({ ...prev, password: '' })); }}
                     autoComplete="new-password"
                     className={`w-full rounded-xl border bg-white px-3 py-2 pr-10 text-sm text-surface-900 outline-none focus:ring-2 ${

@@ -93,11 +93,49 @@ function fail(status: number, message: string): Response {
   return jsonResponse(status, { success: false, message });
 }
 
+function safeEqualSecret(provided: string, expected: string): boolean {
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+/**
+ * Best-effort in-memory rate limiter. Serverless instances are not shared, so this is a
+ * per-instance speed bump against brute-force and scrypt/CPU abuse, not a global quota.
+ */
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const rateLimitBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function enforceRateLimit(request: Request, bucket: string, limit: number): void {
+  const forwarded = (request.headers.get("x-forwarded-for") || "").split(",")[0]?.trim() || "";
+  const ip = forwarded || request.headers.get("x-real-ip")?.trim() || "unknown";
+  const key = `${bucket}:${ip}`;
+  const now = Date.now();
+  const entry = rateLimitBuckets.get(key);
+  if (!entry || entry.resetAt <= now) {
+    if (rateLimitBuckets.size >= 5000) {
+      for (const [bucketKey, value] of rateLimitBuckets) {
+        if (value.resetAt <= now) rateLimitBuckets.delete(bucketKey);
+      }
+    }
+    rateLimitBuckets.set(key, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    return;
+  }
+  entry.count += 1;
+  if (entry.count > limit) {
+    throw new HttpError(429, "Too many requests. Please try again later.");
+  }
+}
+
 export function preflight(): Response {
   return new Response(null, { status: 204, headers: CORS_HEADERS });
 }
 
 async function readJson(request: Request): Promise<Record<string, unknown>> {
+  const declaredLength = Number(request.headers.get("content-length") || "");
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
+    throw new HttpError(413, "Request body too large");
+  }
   const text = await request.text();
   if (Buffer.byteLength(text, "utf8") > MAX_BODY_BYTES) {
     throw new HttpError(413, "Request body too large");
@@ -240,6 +278,9 @@ function verifyPassword(password: string, stored: string | null | undefined): bo
   return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
 }
 
+/** Used to equalise login timing when the identifier does not match any courier. */
+const DUMMY_PASSWORD_HASH = hashPassword("couriertrack-timing-dummy", "00000000000000000000000000000000");
+
 function hashToken(token: string): string {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
@@ -299,7 +340,11 @@ function publicCourier(user: StoredUser) {
 
 let seedPromise: Promise<void> | null = null;
 
+const SEED_DEMO = process.env.COURIERTRACK_SEED_DEMO === "1";
+
 async function ensureSeeded(): Promise<void> {
+  // Demo couriers use well-known passwords ("123456"); never create them unless explicitly enabled.
+  if (!SEED_DEMO) return;
   if (!seedPromise) {
     seedPromise = (async () => {
       const existing = await stateGet<Record<string, StoredUser>>("users");
@@ -335,10 +380,6 @@ async function getUser(userId: string): Promise<StoredUser | null> {
   const user = await stateGet<StoredUser>(`users/${encodeURIComponent(userId)}`);
   if (!user) return null;
   return { ...user, id: user.id || userId };
-}
-
-function normalizeIdentifier(value: unknown): string {
-  return typeof value === "string" ? value.trim().toLowerCase() : "";
 }
 
 function normalizePhone(value: unknown): string {
@@ -377,7 +418,7 @@ async function listDriversInFirebase(): Promise<DriverRecord[]> {
   if (!FIREBASE_DB_URL) return [];
   let response: Response;
   try {
-    response = await fetch(`${FIREBASE_DB_URL}/drivers.json`, {
+    response = await fetch(dbUrl("drivers"), {
       cache: "no-store",
       signal: AbortSignal.timeout(6000),
     });
@@ -549,6 +590,7 @@ export async function handleHealth(): Promise<Response> {
 
 export async function handleLogin(request: Request): Promise<Response> {
   try {
+    enforceRateLimit(request, "auth-login", 20);
     const body = await readJson(request);
     const identifier =
       (typeof body.email === "string" && body.email.trim()) ||
@@ -559,7 +601,11 @@ export async function handleLogin(request: Request): Promise<Response> {
       return fail(400, "Email/phone and password are required");
     }
     const user = await findUserByIdentifier(identifier);
-    if (!user || !verifyPassword(password, user.passwordHash)) {
+    if (!user) {
+      verifyPassword(password, DUMMY_PASSWORD_HASH);
+      return fail(401, "Invalid credentials");
+    }
+    if (!verifyPassword(password, user.passwordHash)) {
       return fail(401, "Invalid credentials");
     }
     return jsonResponse(200, { success: true, data: await issueTokens(user) });
@@ -570,7 +616,15 @@ export async function handleLogin(request: Request): Promise<Response> {
 
 export async function handlePair(request: Request): Promise<Response> {
   try {
+    enforceRateLimit(request, "auth-pair", 30);
     const body = await readJson(request);
+    const pairSecret = (process.env.COURIERTRACK_PAIR_SECRET || "").trim();
+    if (pairSecret) {
+      const provided = (request.headers.get("x-couriertrack-pair-secret") || "").trim();
+      if (!provided || !safeEqualSecret(provided, pairSecret)) {
+        return fail(401, "Pairing secret is required");
+      }
+    }
     const raw = body.app_id ?? body.appId;
     const appId =
       typeof raw === "string" || typeof raw === "number" ? String(raw).trim() : "";
@@ -601,7 +655,15 @@ export async function handlePair(request: Request): Promise<Response> {
  */
 export async function handleAutoLink(request: Request): Promise<Response> {
   try {
+    enforceRateLimit(request, "auth-auto", 30);
     const body = await readJson(request);
+    const autoSecret = (process.env.COURIERTRACK_AUTO_SECRET || "").trim();
+    if (autoSecret) {
+      const provided = (request.headers.get("x-couriertrack-auto-secret") || "").trim();
+      if (!provided || !safeEqualSecret(provided, autoSecret)) {
+        return fail(401, "Auto-link secret is required");
+      }
+    }
     const rawDevice = body.device_id ?? body.deviceId;
     const deviceId = typeof rawDevice === "string" ? rawDevice.trim() : "";
 
@@ -646,6 +708,7 @@ export async function handleAutoLink(request: Request): Promise<Response> {
 
 export async function handleRefresh(request: Request): Promise<Response> {
   try {
+    enforceRateLimit(request, "auth-refresh", 60);
     const body = await readJson(request);
     const refreshToken = typeof body.refresh_token === "string" ? body.refresh_token.trim() : "";
     if (!refreshToken) return fail(400, "refresh_token is required");
@@ -968,6 +1031,7 @@ export async function handleOwnTracksIngest(
   token: string,
 ): Promise<Response> {
   try {
+    enforceRateLimit(request, "owntracks-ingest", 240);
     const tracker = await findIosTracker(token);
     if (!tracker) return fail(401, "Invalid tracker token");
     const { entry, tokenHash } = tracker;
@@ -975,7 +1039,7 @@ export async function handleOwnTracksIngest(
 
     const body = await readJson(request);
     const rawType = typeof body._type === "string" ? body._type.trim().toLowerCase() : "";
-    const type = rawType || "location";
+    const type = (rawType || "location").slice(0, 32);
     const nowMs = Date.now();
 
     if (type !== "location") {
