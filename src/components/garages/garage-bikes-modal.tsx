@@ -1,13 +1,12 @@
 "use client";
 
 import { useMemo, useState, useEffect } from "react";
-import { X, Bike as BikeIcon, Warehouse, AlertCircle, LayoutGrid, List, Search } from "lucide-react";
+import { X, Bike as BikeIcon, Warehouse, AlertCircle, LayoutGrid, List, Search, User, Calendar, FileText } from "lucide-react";
 import type { Garage } from "@/types/garage";
 import { useBikes } from "@/contexts/bikes-context";
 import { useDrivers } from "@/contexts/drivers-context";
 import { BIKE_STATUSES, BIKE_TYPES } from "@/types/bike";
 import type { Bike } from "@/types/bike";
-import { BikeList } from "@/components/bikes/bike-list";
 
 type GarageBikesModalProps = {
   garage: Garage;
@@ -16,17 +15,83 @@ type GarageBikesModalProps = {
 
 type ViewMode = "grid" | "list";
 
-function StatusBadge({ status }: { status: Bike["status"] }) {
-  const label = BIKE_STATUSES.find((s) => s.id === status)?.label ?? status;
+function StatusBadge({ status, compact = false }: { status: Bike["status"]; compact?: boolean }) {
+  const label = compact
+    ? ({ good: "Good", maintenance: "Maintenance", defective: "Defective" } as const)[status]
+    : (BIKE_STATUSES.find((s) => s.id === status)?.label ?? status);
   const styles: Record<Bike["status"], string> = {
     good: "bg-emerald-50 text-emerald-700 ring-emerald-200",
     maintenance: "bg-amber-50 text-amber-700 ring-amber-200",
     defective: "bg-red-50 text-red-700 ring-red-200",
   };
   return (
-    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${styles[status]}`}>
+    <span
+      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full font-semibold ring-1 ${
+        compact ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-0.5 text-[11px]"
+      } ${styles[status]}`}
+    >
       {label}
     </span>
+  );
+}
+
+const STATUS_ACCENT: Record<Bike["status"], string> = {
+  good: "bg-emerald-500",
+  maintenance: "bg-amber-500",
+  defective: "bg-red-500",
+};
+
+function BikeCard({ bike, driverName }: { bike: Bike; driverName: string | null }) {
+  const typeName = BIKE_TYPES.find((t) => t.id === bike.bikeType)?.label ?? bike.bikeType;
+  return (
+    <div className="group flex flex-col overflow-hidden rounded-xl border border-surface-200 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-md">
+      <div className={`h-1 w-full ${STATUS_ACCENT[bike.status]}`} />
+      <div className="flex flex-1 flex-col gap-2.5 p-3.5">
+        {/* Header */}
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-sm">
+              <BikeIcon className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <h4 className="truncate text-sm font-bold leading-tight text-surface-900">{bike.plateNumber}</h4>
+              <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                {typeName}{bike.color ? ` · ${bike.color}` : ""}
+              </p>
+            </div>
+          </div>
+          <StatusBadge status={bike.status} compact />
+        </div>
+
+        {/* Meta */}
+        <div className="space-y-1.5 rounded-lg bg-surface-50 px-2.5 py-2 text-[11px] ring-1 ring-surface-100">
+          <div className="flex items-center gap-1.5 text-slate-600">
+            <User className="h-3 w-3 shrink-0 text-slate-400" />
+            <span className="truncate">{driverName ?? "No driver assigned"}</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-slate-600">
+            <Calendar className="h-3 w-3 shrink-0 text-slate-400" />
+            <span className="truncate">{bike.registrationDate || "—"}</span>
+          </div>
+        </div>
+
+        {/* Defect */}
+        {bike.defectDescription && (
+          <div className="flex items-start gap-1.5 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] leading-relaxed text-rose-700 ring-1 ring-rose-100">
+            <AlertCircle className="mt-0.5 h-3 w-3 shrink-0" />
+            <span className="line-clamp-2">{bike.defectDescription}</span>
+          </div>
+        )}
+
+        {/* Notes */}
+        {bike.notes && (
+          <div className="flex items-start gap-1.5 text-[11px] leading-relaxed text-slate-500">
+            <FileText className="mt-0.5 h-3 w-3 shrink-0 text-slate-400" />
+            <span className="line-clamp-2">{bike.notes}</span>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -204,19 +269,25 @@ export function GarageBikesModal({ garage, onClose }: GarageBikesModalProps) {
                 </div>
               )}
 
-              {/* Grid View (Cards) */}
-              {viewMode === "grid" && (
-                <BikeList
-                  bikes={filteredBikes}
-                  onEdit={() => {}}
-                  onDelete={() => {}}
-                  readOnly
-                  compact
-                />
-              )}
-
-              {/* List View (Table) */}
-              {viewMode === "list" && (
+              {filteredBikes.length === 0 ? (
+                <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-surface-200 bg-surface-50/60 py-12 text-center">
+                  <Search className="h-6 w-6 text-slate-300" />
+                  <p className="text-sm font-semibold text-surface-900">No bikes found</p>
+                  <p className="text-xs text-slate-500">No bikes match your search in this garage.</p>
+                </div>
+              ) : viewMode === "grid" ? (
+                /* Grid View (Cards) */
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3">
+                  {filteredBikes.map((bike) => (
+                    <BikeCard
+                      key={bike.id}
+                      bike={bike}
+                      driverName={bike.driverId ? (driverMap[bike.driverId] ?? "Unknown") : null}
+                    />
+                  ))}
+                </div>
+              ) : (
+                /* List View (Table) */
                 <div className="overflow-x-auto rounded-xl sm:rounded-2xl border border-surface-200 -mx-3 sm:mx-0 px-3 sm:px-0">
                   <table className="w-full text-sm whitespace-nowrap">
                     <thead>
