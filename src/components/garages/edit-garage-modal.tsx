@@ -9,7 +9,7 @@ import { garageEditSchema, type GarageEditFormData } from "@/lib/schemas";
 
 type EditGarageModalProps = {
   garage: Garage | null;
-  onSave: (id: string, changes: Partial<Omit<Garage, "id">>) => void;
+  onSave: (id: string, changes: Partial<Omit<Garage, "id">>) => void | Promise<unknown>;
   onChangeId?: (oldId: string, newId: string) => Promise<void>;
   onClose: () => void;
   existingNames?: string[];
@@ -27,6 +27,8 @@ export function EditGarageModal({ garage, onSave, onChangeId, onClose, existingN
   const [capacity, setCapacity] = useState(garage?.capacity ?? 1);
   const [managerId, setManagerId] = useState(garage?.managerId ?? "");
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+  const [submitError, setSubmitError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const otherNames = garage ? existingNames.filter(n => n !== garage.name.toLowerCase()) : existingNames;
   const otherIds = garage ? existingIds.filter(id => id !== garage.id) : existingIds;
@@ -47,7 +49,9 @@ export function EditGarageModal({ garage, onSave, onChangeId, onClose, existingN
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting) return;
     setValidationErrors({});
+    setSubmitError("");
     
     if (!name.trim() || !garage) return;
     if (isDuplicateName || isDuplicateId) return;
@@ -72,15 +76,23 @@ export function EditGarageModal({ garage, onSave, onChangeId, onClose, existingN
       return;
     }
 
-    // Handle ID change if different
-    if (customId.trim() && customId.trim() !== garage.id && onChangeId) {
-      await onChangeId(garage.id, customId.trim());
-    }
+    const nextId = customId.trim() || garage.id;
+    setSubmitting(true);
+    try {
+      // Handle ID change first, then apply edits to the NEW id so we don't
+      // recreate a ghost record under the old id.
+      if (nextId !== garage.id && onChangeId) {
+        await onChangeId(garage.id, nextId);
+      }
 
-    // Always use original garage.id - ID change is handled separately by onChangeId
-    // Use null to explicitly clear managerId in Firebase, undefined won't update
-    onSave(garage.id, { name, location, capacity, managerId: managerId || null });
-    onClose();
+      // Use null to explicitly clear managerId in Firebase, undefined won't update
+      await onSave(nextId, { name, location, capacity, managerId: managerId || null });
+      onClose();
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Failed to save changes. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -205,24 +217,31 @@ export function EditGarageModal({ garage, onSave, onChangeId, onClose, existingN
             </div>
           </div>
 
+          {submitError && (
+            <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm font-medium text-rose-600 ring-1 ring-rose-100">
+              {submitError}
+            </p>
+          )}
+
           <div className="flex justify-end gap-3 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-surface-200 bg-white px-4 py-2.5 text-sm font-medium text-surface-700 transition-colors hover:bg-surface-50"
+              disabled={submitting}
+              className="rounded-xl border border-surface-200 bg-white px-4 py-2.5 text-sm font-medium text-surface-700 transition-colors hover:bg-surface-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={isDuplicateName || isDuplicateId}
+              disabled={isDuplicateName || isDuplicateId || submitting}
               className={`rounded-xl px-4 py-2.5 text-sm font-medium transition-colors focus:outline-none focus:ring-2 ${
-                isDuplicateName || isDuplicateId
+                isDuplicateName || isDuplicateId || submitting
                   ? "bg-surface-200 text-slate-400 cursor-not-allowed"
                   : "bg-brand-600 text-white hover:bg-brand-700 focus:ring-brand-300"
               }`}
             >
-              Save Changes
+              {submitting ? "Saving..." : "Save Changes"}
             </button>
           </div>
         </form>

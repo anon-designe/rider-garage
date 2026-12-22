@@ -40,7 +40,7 @@ type ViewMode = "list" | "grid";
 type UserListProps = {
   users: User[];
   onEdit: (user: User) => void;
-  onDelete: (id: string) => void;
+  onDelete: (id: string) => void | Promise<void>;
   viewMode?: ViewMode;
 };
 
@@ -289,7 +289,10 @@ export function UserList({ users, onEdit, onDelete, viewMode = "grid" }: UserLis
           <ConfirmDeleteModal
             title="Delete User"
             description="This action cannot be undone."
-            onConfirm={() => { onDelete(deletingId); setDeletingId(null); }}
+            onConfirm={async () => {
+              await onDelete(deletingId);
+              setDeletingId(null);
+            }}
             onCancel={() => setDeletingId(null)}
           />
         )}
@@ -436,7 +439,10 @@ export function UserList({ users, onEdit, onDelete, viewMode = "grid" }: UserLis
         <ConfirmDeleteModal
           title="Delete User"
           description="This action cannot be undone."
-          onConfirm={() => { onDelete(deletingId); setDeletingId(null); }}
+          onConfirm={async () => {
+            await onDelete(deletingId);
+            setDeletingId(null);
+          }}
           onCancel={() => setDeletingId(null)}
         />
       )}

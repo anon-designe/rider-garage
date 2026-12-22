@@ -11,7 +11,7 @@ import { bikeEditSchema, type BikeEditFormData } from "@/lib/schemas";
 
 type EditBikeModalProps = {
   bike: Bike | null;
-  onSave: (id: string, changes: Partial<Omit<Bike, "id">>) => void;
+  onSave: (id: string, changes: Partial<Omit<Bike, "id">>) => void | Promise<unknown>;
   onChangeId?: (oldId: string, newId: string) => Promise<void>;
   onClose: () => void;
   existingPlateNumbers?: string[];
@@ -46,6 +46,8 @@ export function EditBikeModal({ bike, onSave, onChangeId, onClose, existingPlate
   const [registrationDate, setRegistrationDate] = useState("");
   const [notes, setNotes] = useState("");
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+  const [submitError, setSubmitError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const otherPlates = bike ? existingPlateNumbers.filter(p => p !== bike.plateNumber.toLowerCase()) : existingPlateNumbers;
   const otherIds = bike ? existingIds.filter(id => id !== bike.id) : existingIds;
@@ -71,7 +73,9 @@ export function EditBikeModal({ bike, onSave, onChangeId, onClose, existingPlate
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting) return;
     setValidationErrors({});
+    setSubmitError("");
     
     if (!plateNumber.trim() || !registrationDate || !bike) return;
     if (isDuplicatePlate || isDuplicateId) return;
@@ -101,11 +105,7 @@ export function EditBikeModal({ bike, onSave, onChangeId, onClose, existingPlate
       return;
     }
 
-    // Handle ID change if different
-    if (customId.trim() && customId.trim() !== bike.id && onChangeId) {
-      await onChangeId(bike.id, customId.trim());
-    }
-
+    const nextId = customId.trim() || bike.id;
     const changes: Partial<Omit<Bike, "id">> = {
       plateNumber,
       bikeType,
@@ -118,9 +118,21 @@ export function EditBikeModal({ bike, onSave, onChangeId, onClose, existingPlate
     changes.driverId = driverId || null;
     changes.defectDescription = status === "defective" ? defectDescription.trim() || null : null;
     changes.notes = notes.trim() || null;
-    // Always use original bike.id - ID change is handled separately by onChangeId
-    onSave(bike.id, changes);
-    onClose();
+
+    setSubmitting(true);
+    try {
+      // Change the ID first, then save edits under the NEW id so the old id
+      // is not recreated as a partial ghost record.
+      if (nextId !== bike.id && onChangeId) {
+        await onChangeId(bike.id, nextId);
+      }
+      await onSave(nextId, changes);
+      onClose();
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Failed to save changes. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -324,25 +336,32 @@ export function EditBikeModal({ bike, onSave, onChangeId, onClose, existingPlate
             />
           </div>
 
+          {submitError && (
+            <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm font-medium text-rose-600 ring-1 ring-rose-100">
+              {submitError}
+            </p>
+          )}
+
           <div className="flex justify-end gap-3 pt-3">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-surface-200 bg-white px-5 py-2.5 text-sm font-semibold text-surface-700 shadow-sm transition-all hover:bg-surface-50 hover:shadow-md"
+              disabled={submitting}
+              className="rounded-xl border border-surface-200 bg-white px-5 py-2.5 text-sm font-semibold text-surface-700 shadow-sm transition-all hover:bg-surface-50 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={isDuplicatePlate || isDuplicateId}
+              disabled={isDuplicatePlate || isDuplicateId || submitting}
               className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold shadow-md transition-all active:scale-[0.98] ${
-                isDuplicatePlate || isDuplicateId
+                isDuplicatePlate || isDuplicateId || submitting
                   ? "bg-surface-200 text-slate-400 cursor-not-allowed"
                   : "bg-brand-600 text-white shadow-brand-200 hover:bg-brand-700 hover:shadow-lg"
               }`}
             >
               <Save className="h-4 w-4" />
-              Save Changes
+              {submitting ? "Saving..." : "Save Changes"}
             </button>
           </div>
         </form>

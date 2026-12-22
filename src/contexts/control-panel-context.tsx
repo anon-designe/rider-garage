@@ -23,6 +23,13 @@ import type { Garage } from "@/types/garage";
 import type { DeliveryCategory } from "@/types/delivery-category";
 import { DELIVERY_CATEGORIES } from "@/types/delivery-category";
 import { hashPassword, isHashedPassword } from "@/lib/crypto";
+import { allocateNextId, assertCustomIdUsable, reserveId } from "@/lib/sequential-id";
+import { updateIfExists } from "@/lib/db-helpers";
+
+async function assertIdNotTaken(path: string, id: string): Promise<void> {
+  const snap = await get(ref(db, path));
+  if (snap.exists()) throw new Error(`ID "${id}" already exists.`);
+}
 
 /* ── seed admin on first run ────────────────────────────────────── */
 const SEED_ADMIN: Omit<User, "id"> = {
@@ -42,39 +49,6 @@ function stripUndefined<T extends object>(obj: T): Partial<T> {
   return Object.fromEntries(
     Object.entries(obj).filter(([, v]) => v !== undefined)
   ) as Partial<T>;
-}
-
-function generateUserId(existingIds: string[]): string {
-  const prefix = "USR-";
-  let counter = 1;
-  let newId = `${prefix}${String(counter).padStart(3, "0")}`;
-  while (existingIds.includes(newId)) {
-    counter++;
-    newId = `${prefix}${String(counter).padStart(3, "0")}`;
-  }
-  return newId;
-}
-
-function generateGarageId(existingIds: string[]): string {
-  const prefix = "GRG-";
-  let counter = 1;
-  let newId = `${prefix}${String(counter).padStart(3, "0")}`;
-  while (existingIds.includes(newId)) {
-    counter++;
-    newId = `${prefix}${String(counter).padStart(3, "0")}`;
-  }
-  return newId;
-}
-
-function generateDeliveryCategoryId(existingIds: string[]): string {
-  const prefix = "DC-";
-  let counter = 1;
-  let newId = `${prefix}${String(counter).padStart(3, "0")}`;
-  while (existingIds.includes(newId)) {
-    counter++;
-    newId = `${prefix}${String(counter).padStart(3, "0")}`;
-  }
-  return newId;
 }
 
 type ControlPanelContextValue = {
@@ -203,22 +177,30 @@ export function ControlPanelProvider({ children }: { children: ReactNode }) {
 
   /* ── Users CRUD ── */
   const addUser = useCallback(async (user: Omit<User, "id">, customId?: string): Promise<string> => {
-    const userId = customId || generateUserId(users.map(u => u.id));
+    const trimmedCustomId = customId?.trim();
+    if (trimmedCustomId) {
+      await assertIdNotTaken(`users/${trimmedCustomId}`, trimmedCustomId);
+      await assertCustomIdUsable("USR", "users", trimmedCustomId);
+    }
+    const userId = trimmedCustomId || await allocateNextId("USR", "users", users.map(u => u.id));
     const userRef = ref(db, `users/${userId}`);
     const password =
       user.password && !isHashedPassword(user.password)
         ? await hashPassword(user.password)
         : user.password;
     await set(userRef, stripUndefined({ ...user, password }));
+    if (trimmedCustomId) await reserveId("USR", "users", userId);
     if (user.garageId) {
-      await update(ref(db, `garages/${user.garageId}`), { managerId: userId });
+      await updateIfExists(`garages/${user.garageId}`, { managerId: userId });
     }
     return userId;
   }, [users]);
 
   const updateUser = useCallback(async (id: string, changes: Partial<Omit<User, "id">>) => {
-    const oldUser = users.find((u) => u.id === id);
-    if (oldUser?.role === "admin" && changes.role && changes.role !== "admin") {
+    const currentSnap = await get(ref(db, `users/${id}`));
+    if (!currentSnap.exists()) throw new Error("User not found.");
+    const oldUser = currentSnap.val() as User;
+    if (oldUser.role === "admin" && changes.role && changes.role !== "admin") {
       throw new Error("Cannot change the role of an Admin user.");
     }
     const safeChanges = { ...changes };
@@ -227,117 +209,224 @@ export function ControlPanelProvider({ children }: { children: ReactNode }) {
     }
     await update(ref(db, `users/${id}`), stripUndefined(safeChanges));
 
-    const newGarageId = changes.garageId !== undefined ? changes.garageId : oldUser?.garageId;
+    const newGarageId =
+      changes.garageId !== undefined
+        ? changes.garageId
+        : changes.role && changes.role !== "garage"
+          ? null
+          : oldUser.garageId ?? null;
 
-    if (oldUser?.garageId && oldUser.garageId !== newGarageId) {
-      await update(ref(db, `garages/${oldUser.garageId}`), { managerId: null });
+    if (oldUser.garageId && oldUser.garageId !== newGarageId) {
+      await updateIfExists(`garages/${oldUser.garageId}`, { managerId: null });
     }
     if (newGarageId) {
-      await update(ref(db, `garages/${newGarageId}`), { managerId: id });
+      await updateIfExists(`garages/${newGarageId}`, { managerId: id });
     }
-    if (changes.garageId === undefined && oldUser?.garageId) {
-      await update(ref(db, `users/${id}`), { garageId: null });
+    if (!newGarageId && oldUser.garageId) {
+      await updateIfExists(`users/${id}`, { garageId: null });
     }
-  }, [users]);
+  }, []);
 
   const changeUserId = useCallback(async (oldId: string, newId: string) => {
-    const oldUser = users.find((u) => u.id === oldId);
-    if (oldUser?.role === "admin") {
-      throw new Error("Cannot change the ID of an Admin user.");
-    }
     const oldRef = ref(db, `users/${oldId}`);
     const newRef = ref(db, `users/${newId}`);
     const snapshot = await get(oldRef);
     if (!snapshot.exists()) throw new Error("User not found");
-    const data = snapshot.val();
+    const data = snapshot.val() as User;
+    if (data.role === "admin") {
+      throw new Error("Cannot change the ID of an Admin user.");
+    }
+    await assertIdNotTaken(`users/${newId}`, newId);
     await set(newRef, data);
     await remove(oldRef);
+    await Promise.all([
+      reserveId("USR", "users", oldId),
+      reserveId("USR", "users", newId),
+    ]);
 
     // Update garage reference if user is a manager
     if (data.garageId) {
-      await update(ref(db, `garages/${data.garageId}`), { managerId: newId });
+      await updateIfExists(`garages/${data.garageId}`, { managerId: newId });
     }
-  }, [users]);
+  }, []);
 
   const deleteUser = useCallback(async (id: string) => {
-    const user = users.find((u) => u.id === id);
-    if (user?.role === "admin") {
+    const userSnap = await get(ref(db, `users/${id}`));
+    if (!userSnap.exists()) throw new Error("User not found.");
+    if ((userSnap.val() as User).role === "admin") {
       throw new Error("Cannot delete an Admin user.");
     }
-    if (user?.garageId) {
-      await update(ref(db, `garages/${user.garageId}`), { managerId: null });
+
+    const garagesSnap = await get(ref(db, "garages"));
+    const garagesData = (garagesSnap.val() ?? {}) as Record<string, { managerId?: string | null }>;
+    const updates: Record<string, null> = { [`users/${id}`]: null };
+
+    for (const [garageId, garage] of Object.entries(garagesData)) {
+      if (garage?.managerId === id) {
+        updates[`garages/${garageId}/managerId`] = null;
+      }
     }
-    await remove(ref(db, `users/${id}`));
-  }, [users]);
+
+    await update(ref(db), updates);
+    await reserveId("USR", "users", id);
+  }, []);
 
   /* ── Garages CRUD ── */
   const addGarage = useCallback(async (garage: Omit<Garage, "id">, customId?: string): Promise<string> => {
-    const garageId = customId || generateGarageId(garages.map(g => g.id));
+    const trimmedCustomId = customId?.trim();
+    if (trimmedCustomId) {
+      await assertIdNotTaken(`garages/${trimmedCustomId}`, trimmedCustomId);
+      await assertCustomIdUsable("GRG", "garages", trimmedCustomId);
+    }
+    const garageId = trimmedCustomId || await allocateNextId("GRG", "garages", garages.map(g => g.id));
     const garageRef = ref(db, `garages/${garageId}`);
     await set(garageRef, stripUndefined(garage));
+    if (trimmedCustomId) await reserveId("GRG", "garages", garageId);
     if (garage.managerId) {
-      await update(ref(db, `users/${garage.managerId}`), { garageId: garageId });
+      await updateIfExists(`users/${garage.managerId}`, { garageId });
     }
     return garageId;
   }, [garages]);
 
   const updateGarage = useCallback(async (id: string, changes: Partial<Omit<Garage, "id">>) => {
-    const oldGarage = garages.find((g) => g.id === id);
+    const currentSnap = await get(ref(db, `garages/${id}`));
+    if (!currentSnap.exists()) throw new Error("Garage not found.");
+    const oldGarage = currentSnap.val() as Garage;
     await update(ref(db, `garages/${id}`), stripUndefined(changes));
 
-    const newManagerId = changes.managerId !== undefined ? changes.managerId : oldGarage?.managerId;
+    const newManagerId = changes.managerId !== undefined ? changes.managerId : oldGarage.managerId;
 
-    if (oldGarage?.managerId && oldGarage.managerId !== newManagerId) {
-      await update(ref(db, `users/${oldGarage.managerId}`), { garageId: null });
+    if (oldGarage.managerId && oldGarage.managerId !== newManagerId) {
+      await updateIfExists(`users/${oldGarage.managerId}`, { garageId: null });
     }
     if (newManagerId) {
-      await update(ref(db, `users/${newManagerId}`), { garageId: id });
-    }
-  }, [garages]);
-
-  const changeGarageId = useCallback(async (oldId: string, newId: string) => {
-    const oldRef = ref(db, `garages/${oldId}`);
-    const newRef = ref(db, `garages/${newId}`);
-    const snapshot = await get(oldRef);
-    if (!snapshot.exists()) throw new Error("Garage not found");
-    const data = snapshot.val();
-    await set(newRef, data);
-    await remove(oldRef);
-
-    // Update user reference if garage has a manager
-    if (data.managerId) {
-      await update(ref(db, `users/${data.managerId}`), { garageId: newId });
+      await updateIfExists(`users/${newManagerId}`, { garageId: id });
     }
   }, []);
 
-  const deleteGarage = useCallback(async (id: string) => {
-    const garage = garages.find((g) => g.id === id);
-    if (garage?.managerId) {
-      await update(ref(db, `users/${garage.managerId}`), { garageId: null });
+  const changeGarageId = useCallback(async (oldId: string, newId: string) => {
+    const oldRef = ref(db, `garages/${oldId}`);
+    const snapshot = await get(oldRef);
+    if (!snapshot.exists()) throw new Error("Garage not found");
+    await assertIdNotTaken(`garages/${newId}`, newId);
+    const data = snapshot.val();
+
+    const [bikesSnap, driversSnap, usersSnap] = await Promise.all([
+      get(ref(db, "bikes")),
+      get(ref(db, "drivers")),
+      get(ref(db, "users")),
+    ]);
+
+    const updates: Record<string, unknown> = {
+      [`garages/${newId}`]: data,
+      [`garages/${oldId}`]: null,
+    };
+
+    const bikesData = (bikesSnap.val() ?? {}) as Record<string, { garageId?: string }>;
+    for (const [bikeId, bike] of Object.entries(bikesData)) {
+      if (bike?.garageId === oldId) updates[`bikes/${bikeId}/garageId`] = newId;
     }
-    await remove(ref(db, `garages/${id}`));
-  }, [garages]);
+    const driversData = (driversSnap.val() ?? {}) as Record<string, { garageId?: string }>;
+    for (const [driverId, driver] of Object.entries(driversData)) {
+      if (driver?.garageId === oldId) updates[`drivers/${driverId}/garageId`] = newId;
+    }
+    const usersData = (usersSnap.val() ?? {}) as Record<string, { garageId?: string }>;
+    for (const [userId, user] of Object.entries(usersData)) {
+      if (user?.garageId === oldId) updates[`users/${userId}/garageId`] = newId;
+    }
+    // Update the manager reference even if their own garageId was not set
+    if (data.managerId && usersData[data.managerId]) {
+      updates[`users/${data.managerId}/garageId`] = newId;
+    }
+
+    await update(ref(db), updates);
+    await Promise.all([
+      reserveId("GRG", "garages", oldId),
+      reserveId("GRG", "garages", newId),
+    ]);
+  }, []);
+
+  const deleteGarage = useCallback(async (id: string) => {
+    const [bikesSnap, driversSnap, usersSnap] = await Promise.all([
+      get(ref(db, "bikes")),
+      get(ref(db, "drivers")),
+      get(ref(db, "users")),
+    ]);
+
+    const updates: Record<string, null> = { [`garages/${id}`]: null };
+
+    // Detach every record pointing at the deleted garage so no dangling
+    // references remain (they become "Unassigned" instead of broken data).
+    const bikesData = (bikesSnap.val() ?? {}) as Record<string, { garageId?: string }>;
+    for (const [bikeId, bike] of Object.entries(bikesData)) {
+      if (bike?.garageId === id) updates[`bikes/${bikeId}/garageId`] = null;
+    }
+    const driversData = (driversSnap.val() ?? {}) as Record<string, { garageId?: string }>;
+    for (const [driverId, driver] of Object.entries(driversData)) {
+      if (driver?.garageId === id) updates[`drivers/${driverId}/garageId`] = null;
+    }
+    const usersData = (usersSnap.val() ?? {}) as Record<string, { garageId?: string }>;
+    for (const [userId, user] of Object.entries(usersData)) {
+      if (user?.garageId === id) updates[`users/${userId}/garageId`] = null;
+    }
+
+    await update(ref(db), updates);
+    await reserveId("GRG", "garages", id);
+  }, []);
 
   /* ── Delivery Categories CRUD ── */
   const addDeliveryCategory = useCallback(async (category: Omit<DeliveryCategory, "id">, customId?: string): Promise<string> => {
-    const categoryId = customId || generateDeliveryCategoryId(deliveryCategories.map(c => c.id));
+    const trimmedCustomId = customId?.trim();
+    if (trimmedCustomId) {
+      await assertIdNotTaken(`deliveryCategories/${trimmedCustomId}`, trimmedCustomId);
+      await assertCustomIdUsable("DC", "deliveryCategories", trimmedCustomId);
+    }
+    const categoryId = trimmedCustomId || await allocateNextId("DC", "deliveryCategories", deliveryCategories.map(c => c.id));
     const categoryRef = ref(db, `deliveryCategories/${categoryId}`);
     await set(categoryRef, stripUndefined(category));
+    if (trimmedCustomId) await reserveId("DC", "deliveryCategories", categoryId);
     return categoryId;
   }, [deliveryCategories]);
 
   const updateDeliveryCategory = useCallback(async (id: string, changes: Partial<Omit<DeliveryCategory, "id">>) => {
-    await update(ref(db, `deliveryCategories/${id}`), stripUndefined(changes));
+    const updated = await updateIfExists(`deliveryCategories/${id}`, stripUndefined(changes));
+    if (!updated) throw new Error("Delivery category not found.");
   }, []);
 
   const changeDeliveryCategoryId = useCallback(async (oldId: string, newId: string) => {
     const oldRef = ref(db, `deliveryCategories/${oldId}`);
-    const newRef = ref(db, `deliveryCategories/${newId}`);
     const snapshot = await get(oldRef);
     if (!snapshot.exists()) throw new Error("Delivery category not found");
+    await assertIdNotTaken(`deliveryCategories/${newId}`, newId);
     const data = snapshot.val();
-    await set(newRef, data);
-    await remove(oldRef);
+
+    const driversSnap = await get(ref(db, "drivers"));
+    const driversData = (driversSnap.val() ?? {}) as Record<string, {
+      deliveryCategoryIds?: string[];
+      deliveryCategoryId?: string;
+    }>;
+
+    const updates: Record<string, unknown> = {
+      [`deliveryCategories/${newId}`]: data,
+      [`deliveryCategories/${oldId}`]: null,
+    };
+
+    for (const [driverId, driver] of Object.entries(driversData)) {
+      if (Array.isArray(driver?.deliveryCategoryIds) && driver.deliveryCategoryIds.includes(oldId)) {
+        updates[`drivers/${driverId}/deliveryCategoryIds`] = driver.deliveryCategoryIds.map((cid) =>
+          cid === oldId ? newId : cid
+        );
+      }
+      if (driver?.deliveryCategoryId === oldId) {
+        updates[`drivers/${driverId}/deliveryCategoryId`] = newId;
+      }
+    }
+
+    await update(ref(db), updates);
+    await Promise.all([
+      reserveId("DC", "deliveryCategories", oldId),
+      reserveId("DC", "deliveryCategories", newId),
+    ]);
   }, []);
 
   const deleteDeliveryCategory = useCallback(async (id: string) => {
@@ -355,6 +444,7 @@ export function ControlPanelProvider({ children }: { children: ReactNode }) {
       }
     }
     await remove(ref(db, `deliveryCategories/${id}`));
+    await reserveId("DC", "deliveryCategories", id);
   }, []);
 
   return (

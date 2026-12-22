@@ -9,52 +9,10 @@ import { useBikes } from "@/contexts/bikes-context";
 import { useGarages, useDeliveryCategories } from "@/contexts/control-panel-context";
 import { useModalBehavior } from "@/hooks/use-modal";
 import { driverSchema, type DriverFormData } from "@/lib/schemas";
-
-/* ── Helper: Generate next ID suggestion ── */
-function generateNextIdSuggestion(existingIds: string[]): string {
-  if (existingIds.length === 0) return "DRV-001";
-
-  // Find IDs that match pattern: PREFIX-NUMBER
-  const patterns = existingIds.map(id => {
-    const match = id.match(/^([A-Za-z_-]+)(\d+)$/);
-    if (match) {
-      return { prefix: match[1], number: parseInt(match[2], 10) };
-    }
-    // Try pattern: PREFIX-NUMBER (with dash)
-    const dashMatch = id.match(/^([A-Za-z_-]+)-(\d+)$/);
-    if (dashMatch) {
-      return { prefix: dashMatch[1] + "-", number: parseInt(dashMatch[2], 10) };
-    }
-    return null;
-  }).filter(Boolean) as { prefix: string; number: number }[];
-
-  if (patterns.length === 0) {
-    // No patterns found, suggest based on count
-    return `DRV-${String(existingIds.length + 1).padStart(3, "0")}`;
-  }
-
-  // Find the most common prefix
-  const prefixCounts = patterns.reduce((acc, { prefix }) => {
-    acc[prefix] = (acc[prefix] || 0) + 1;
-    return acc;
-  }, {} as Record<string, number>);
-
-  const mostCommonPrefix = Object.entries(prefixCounts)
-    .sort((a, b) => b[1] - a[1])[0][0];
-
-  // Find max number for this prefix
-  const maxNumber = patterns
-    .filter(({ prefix }) => prefix === mostCommonPrefix)
-    .reduce((max, { number }) => Math.max(max, number), 0);
-
-  const nextNumber = maxNumber + 1;
-  const paddedNumber = String(nextNumber).padStart(3, "0");
-
-  return `${mostCommonPrefix}${paddedNumber}`;
-}
+import { nextIdFromExisting, peekNextId } from "@/lib/sequential-id";
 
 type AddDriverModalProps = {
-  onSubmit: (driver: Omit<Driver, "id">, customId?: string) => void;
+  onSubmit: (driver: Omit<Driver, "id">, customId?: string) => void | Promise<unknown>;
   onClose: () => void;
   existingIds?: string[];
   existingNames?: string[];
@@ -71,6 +29,8 @@ export function AddDriverModal({ onSubmit, onClose, existingIds = [], existingNa
   // Only show bikes that are not assigned to any driver
   const availableBikes = useMemo(() => bikes.filter(b => !b.driverId), [bikes]);
   const [customId, setCustomId] = useState("");
+  const [customIdTouched, setCustomIdTouched] = useState(false);
+  const [suggestedId, setSuggestedId] = useState(() => nextIdFromExisting("DRV", existingIds));
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [joinDate, setJoinDate] = useState("");
@@ -80,8 +40,11 @@ export function AddDriverModal({ onSubmit, onClose, existingIds = [], existingNa
   const [bikeId, setBikeId] = useState("");
   const [deliveryCategoryIds, setDeliveryCategoryIds] = useState<string[]>([]);
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+  const [submitError, setSubmitError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const isDuplicateId = customId.trim() !== "" && existingIds.includes(customId.trim());
+  const idValue = customIdTouched ? customId : suggestedId;
+  const isDuplicateId = customIdTouched && customId.trim() !== "" && existingIds.includes(customId.trim());
   // Enhanced name normalization for better duplicate detection
   const normalizeName = (name: string) => {
     return name.trim()
@@ -116,20 +79,23 @@ export function AddDriverModal({ onSubmit, onClose, existingIds = [], existingNa
     return "";
   }, [isDuplicateAppId, appId, existingAppIds, existingNames]);
 
-  // Generate suggestion based on existing IDs
-  const suggestedId = useMemo(() => generateNextIdSuggestion(existingIds), [existingIds]);
-
-  // Auto-fill suggestion on first render if no custom ID entered
+  // Preview the next unused ID (never reuses IDs of deleted drivers)
   useEffect(() => {
-    if (!customId && suggestedId) {
-      setCustomId(suggestedId);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [suggestedId]);
+    let cancelled = false;
+    setSuggestedId(nextIdFromExisting("DRV", existingIds));
+    void peekNextId("DRV", "drivers", existingIds).then((id) => {
+      if (!cancelled) setSuggestedId(id);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [existingIds]);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting) return;
     setValidationErrors({});
+    setSubmitError("");
     
     if (isDuplicateId) return;
     
@@ -167,8 +133,15 @@ export function AddDriverModal({ onSubmit, onClose, existingIds = [], existingNa
     if (garageId) payload.garageId = garageId;
     if (bikeId) payload.bikeId = bikeId;
     if (deliveryCategoryIds.length > 0) payload.deliveryCategoryIds = deliveryCategoryIds;
-    onSubmit(payload, customId.trim() || undefined);
-    onClose();
+    setSubmitting(true);
+    try {
+      await onSubmit(payload, customIdTouched ? customId.trim() || undefined : undefined);
+      onClose();
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Failed to add driver. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -204,8 +177,11 @@ export function AddDriverModal({ onSubmit, onClose, existingIds = [], existingNa
               <div className="relative">
                 <input
                   type="text"
-                  value={customId}
-                  onChange={(e) => setCustomId(e.target.value)}
+                  value={idValue}
+                  onChange={(e) => {
+                    setCustomId(e.target.value);
+                    setCustomIdTouched(true);
+                  }}
                   placeholder="e.g. DRV-001"
                   className={`w-full rounded-xl border bg-white px-3 py-2 text-sm text-surface-900 placeholder:text-slate-400 outline-none focus:ring-2 ${
                     isDuplicateId
@@ -216,10 +192,13 @@ export function AddDriverModal({ onSubmit, onClose, existingIds = [], existingNa
                   }`}
                 />
               </div>
-              {customId !== suggestedId && (
+              {customIdTouched && idValue !== suggestedId && (
                 <button
                   type="button"
-                  onClick={() => setCustomId(suggestedId)}
+                  onClick={() => {
+                    setCustomId("");
+                    setCustomIdTouched(false);
+                  }}
                   className="inline-flex items-center gap-1 rounded-lg bg-brand-50 px-2 py-1 text-xs font-medium text-brand-600 ring-1 ring-brand-200 hover:bg-brand-100 transition-colors"
                 >
                   <Sparkles className="h-3 w-3" />
@@ -375,25 +354,32 @@ export function AddDriverModal({ onSubmit, onClose, existingIds = [], existingNa
             </div>
           </div>
 
+          {submitError && (
+            <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm font-medium text-rose-600 ring-1 ring-rose-100">
+              {submitError}
+            </p>
+          )}
+
           <div className="flex justify-end gap-3 pt-3">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-surface-200 bg-white px-5 py-2.5 text-sm font-semibold text-surface-700 shadow-sm transition-all hover:bg-surface-50 hover:shadow-md"
+              disabled={submitting}
+              className="rounded-xl border border-surface-200 bg-white px-5 py-2.5 text-sm font-semibold text-surface-700 shadow-sm transition-all hover:bg-surface-50 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={isDuplicateId}
+              disabled={isDuplicateId || submitting}
               className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold shadow-md transition-all active:scale-[0.98] ${
-                isDuplicateId
+                isDuplicateId || submitting
                   ? "bg-surface-200 text-slate-400 cursor-not-allowed"
                   : "bg-brand-600 text-white shadow-brand-200 hover:bg-brand-700 hover:shadow-lg"
               }`}
             >
               <Plus className="h-4 w-4" />
-              Add Driver
+              {submitting ? "Adding..." : "Add Driver"}
             </button>
           </div>
         </form>
