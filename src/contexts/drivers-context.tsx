@@ -101,19 +101,37 @@ export function DriversProvider({ children }: { children: ReactNode }) {
   const changeDriverId = useCallback(async (oldId: string, newId: string) => {
     const oldRef = ref(db, `drivers/${oldId}`);
     const newRef = ref(db, `drivers/${newId}`);
+
+    // 1) Write the new record FIRST. Only after it is confirmed written do we remove the old one.
     const snapshot = await get(oldRef);
     if (!snapshot.exists()) throw new Error("Driver not found");
     const data = snapshot.val();
+
+    const nextId = newId || oldId;
+    if (nextId === oldId) return; // no-op
+
+    // Refuse to overwrite an existing record with the target ID
+    const targetExists = (await get(newRef)).exists();
+    if (targetExists) throw new Error(`Driver ID "${newId}" already exists`);
+
+    // Write new node and verify it landed before removing the old one
     await set(newRef, data);
+    const verify = await get(newRef);
+    if (!verify.exists()) throw new Error("Failed to copy driver to new ID (new record missing). Old record preserved.");
+
+    // Now safe to remove the old record
     await remove(oldRef);
   }, []);
 
   const deleteDriver = useCallback(async (id: string) => {
-    // Get driver data to check if they have a bike
+    if (!id) return;
+
     const driverSnap = await get(ref(db, `drivers/${id}`));
     const driverData = driverSnap.val() as Driver | null;
 
-    // Remove driverId from bike if assigned
+    if (!driverData) return; // already gone
+
+    // Release the bike link BEFORE removing the driver so the bike stays consistent
     if (driverData?.bikeId) {
       await update(ref(db, `bikes/${driverData.bikeId}`), { driverId: null });
     }

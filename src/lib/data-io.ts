@@ -186,27 +186,89 @@ export async function exportPDF(data: SiteData, scope: DataScope) {
 
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
-  let isFirst = true;
+  const pageH = doc.internal.pageSize.getHeight();
 
-  // Create delivery category map for drivers export
+  // Brand palette (matches app teal theme)
+  const BRAND_DARK: [number, number, number] = [13, 148, 136];
+  const BRAND_MID: [number, number, number] = [45, 212, 191];
+  const INK: [number, number, number] = [15, 23, 42];
+  const MUTED: [number, number, number] = [100, 116, 139];
+  const GRID: [number, number, number] = [226, 232, 240];
+  const ROW_ALT: [number, number, number] = [248, 250, 252];
+  const FOOT_BG: [number, number, number] = [241, 245, 249];
+
   const extendedData = data as ExtendedSiteData;
   const deliveryCategories = extendedData.deliveryCategories || [];
   const deliveryCategoryMap = Object.fromEntries(deliveryCategories.map((cat) => [cat.id, cat.name]));
+  const bikeMapPdf = Object.fromEntries(data.bikes.map((b) => [b.id, b.plateNumber]));
+  const driverMapPdf = Object.fromEntries(data.drivers.map((d) => [d.id, d.name]));
 
-  function addTable(title: string, rows: Record<string, unknown>[]) {
-    if (rows.length === 0) return;
-    if (!isFirst) doc.addPage();
-    isFirst = false;
+  let isFirst = true;
+  let pageIndex = 1;
 
+  /** Draw header (branding + title) and footer (page number) for the current page. */
+  function drawChrome(title: string) {
+    // Top branding band
+    doc.setFillColor(...BRAND_DARK);
+    doc.rect(0, 0, pageW, 12, "F");
+
+    // Header text
+    doc.setTextColor(...INK);
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(14);
-    doc.setTextColor(15, 118, 110);
+    doc.setFontSize(12);
+    doc.text(title, 14, 22);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(...MUTED);
+    doc.text(
+      `Exported: ${new Date().toLocaleString()}`,
+      pageW - 14,
+      29,
+      { align: "right" }
+    );
+
+    // Divider line
+    doc.setDrawColor(...GRID);
+    doc.setLineWidth(0.4);
+    doc.line(14, 34, pageW - 14, 34);
+
+    // Footer
+    doc.setFillColor(...FOOT_BG);
+    doc.rect(0, pageH - 14, pageW, 14, "F");
+    doc.setTextColor(...MUTED);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.5);
+    doc.text("Rider Garage — Fleet Management", 14, pageH - 6.5);
+    doc.text(`Page ${pageIndex}`, pageW - 14, pageH - 6.5, { align: "right" });
+  }
+
+  /** Draw a section title block on a fresh page. */
+  function addSection(title: string, rows: Record<string, unknown>[], subtitle?: string) {
+    if (rows.length === 0) return;
+
+    if (!isFirst) {
+      doc.addPage();
+      pageIndex += 1;
+    }
+    isFirst = false;
+    drawChrome(title);
+
+    // Section header
+    doc.setTextColor(...BRAND_DARK);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(13);
     doc.text(title, 14, 16);
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
-    doc.setTextColor(100, 116, 139);
-    doc.text(`Total: ${rows.length}  ·  Exported ${new Date().toLocaleString()}`, pageW - 14, 16, { align: "right" });
+    doc.setTextColor(...MUTED);
+    doc.text(subtitle ?? `Total: ${rows.length}`, 14, 23);
+
+    // Subtle header rule
+    doc.setDrawColor(...BRAND_MID);
+    doc.setLineWidth(0.6);
+    doc.line(14, 27, pageW - 14, 27);
 
     const head = [Object.keys(rows[0])];
     const body = rows.map((r) => Object.values(r).map(String));
@@ -214,27 +276,32 @@ export async function exportPDF(data: SiteData, scope: DataScope) {
     autoTable(doc, {
       head,
       body,
-      startY: 22,
-      styles: { fontSize: 8, cellPadding: 3 },
-      headStyles: { fillColor: [13, 148, 136], textColor: 255, fontStyle: "bold" },
-      alternateRowStyles: { fillColor: [248, 250, 252] },
-      tableLineColor: [226, 232, 240],
-      tableLineWidth: 0.2,
-      margin: { left: 14, right: 14 },
+      startY: 32,
+      styles: { fontSize: 7.5, cellPadding: 3, lineColor: GRID, lineWidth: 0.2 },
+      headStyles: { fillColor: BRAND_DARK, textColor: 255, fontStyle: "bold", fontSize: 7.5 },
+      alternateRowStyles: { fillColor: ROW_ALT },
+      margin: { left: 14, right: 14, top: 40, bottom: 20 },
       foot: [[`Total: ${rows.length}`, ...Array(head[0].length - 1).fill("")]],
-      footStyles: { fillColor: [241, 245, 249], textColor: [30, 41, 59], fontStyle: "bold", fontSize: 8 },
+      footStyles: { fillColor: FOOT_BG, textColor: INK, fontStyle: "bold", fontSize: 7.5 },
       showFoot: "lastPage",
     });
   }
 
-  const bikeMapPdf = Object.fromEntries(data.bikes.map((b) => [b.id, b.plateNumber]));
-  const driverMapPdf = Object.fromEntries(data.drivers.map((d) => [d.id, d.name]));
-
-  if (scope === "all" || scope === "drivers") addTable("Drivers", driversToRows(data.drivers, bikeMapPdf, deliveryCategoryMap));
-  if (scope === "all" || scope === "bikes") addTable("Fleet Bikes", bikesToRows(data.bikes, driverMapPdf));
-  if (scope === "all" || scope === "users") addTable("System Users", usersToRows(data.users));
-  if (scope === "all" || scope === "garages") addTable("Garages", garagesToRows(data.garages));
-  if (scope === "all" || scope === "attendance") addTable("Attendance", attendanceToRows(data.attendance));
+  if (scope === "all" || scope === "drivers") {
+    addSection("Drivers", driversToRows(data.drivers, bikeMapPdf, deliveryCategoryMap), "Rider profiles, assignments & delivery categories");
+  }
+  if (scope === "all" || scope === "bikes") {
+    addSection("Fleet Bikes", bikesToRows(data.bikes, driverMapPdf), "Fleet inventory, status & assignments");
+  }
+  if (scope === "all" || scope === "users") {
+    addSection("System Users", usersToRows(data.users), "Accounts and role/garage assignments");
+  }
+  if (scope === "all" || scope === "garages") {
+    addSection("Garages", garagesToRows(data.garages), "Locations and capacity");
+  }
+  if (scope === "all" || scope === "attendance") {
+    addSection("Attendance", attendanceToRows(data.attendance), "Shift records, deliveries & ratings");
+  }
 
   doc.save(`rider-garage-${scope}-${timestamp()}.pdf`);
 }

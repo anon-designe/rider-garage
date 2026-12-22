@@ -312,7 +312,10 @@ export function ControlPanelProvider({ children }: { children: ReactNode }) {
 
   const deleteGarage = useCallback(async (id: string) => {
     const garage = garages.find((g) => g.id === id);
-    if (garage?.managerId) {
+    if (!garage) return;
+
+    // Release the manager link so the user isn't orphaned in a deleted garage
+    if (garage.managerId) {
       await update(ref(db, `users/${garage.managerId}`), { garageId: null });
     }
     await remove(ref(db, `garages/${id}`));
