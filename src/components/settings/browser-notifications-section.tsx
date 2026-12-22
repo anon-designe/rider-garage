@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Bell, BellOff, BellRing, Loader2, Volume2, VolumeX } from "lucide-react";
+import { Bell, BellOff, BellRing, ChevronDown, Loader2, LogIn, LogOut, Play, Volume2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/auth-context";
 import {
@@ -14,10 +14,39 @@ import {
 import { isFcmConfigured } from "@/lib/fcm";
 import {
   areNotificationSoundsEnabled,
-  playAttendanceSound,
+  DEFAULT_NOTIFICATION_SOUND_PREFS,
+  getNotificationSoundPrefs,
+  NOTIFICATION_SOUNDS,
+  previewAttendanceSound,
+  previewNotificationSound,
+  setNotificationSoundPrefs,
   setNotificationSoundsEnabled,
   unlockNotificationAudio,
+  type AttendanceSoundKind,
+  type NotificationSoundCategory,
+  type NotificationSoundPrefs,
 } from "@/lib/notification-sounds";
+
+const SOUND_CATEGORY_LABELS: Record<NotificationSoundCategory, string> = {
+  chime: "Chime",
+  bell: "Bell",
+  melody: "Melody",
+  alert: "Alert",
+  digital: "Digital",
+  soft: "Soft",
+};
+
+const SOUND_GROUPS = (Object.keys(SOUND_CATEGORY_LABELS) as NotificationSoundCategory[]).map(
+  (category) => ({
+    category,
+    label: SOUND_CATEGORY_LABELS[category],
+    sounds: NOTIFICATION_SOUNDS.filter((preset) => preset.category === category),
+  })
+);
+
+function findSound(soundId: string) {
+  return NOTIFICATION_SOUNDS.find((preset) => preset.id === soundId) ?? NOTIFICATION_SOUNDS[0];
+}
 
 /* Compact pill toggle — fixed min-width so it never shifts or overflows */
 function PillToggle({
@@ -71,6 +100,7 @@ export function BrowserNotificationsSection() {
   const [supported, setSupported] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const [soundsEnabled, setSoundsEnabled] = useState(true);
+  const [soundPrefs, setSoundPrefs] = useState<NotificationSoundPrefs>(DEFAULT_NOTIFICATION_SOUND_PREFS);
   const [permission, setPermission] = useState<NotificationPermission>("default");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -78,6 +108,7 @@ export function BrowserNotificationsSection() {
   useEffect(() => {
     setSupported(isBrowserNotificationSupported());
     setSoundsEnabled(areNotificationSoundsEnabled());
+    setSoundPrefs(getNotificationSoundPrefs());
     if (!isBrowserNotificationSupported()) return;
     setPermission(Notification.permission);
     setEnabled(areBrowserNotificationsEnabled());
@@ -118,19 +149,41 @@ export function BrowserNotificationsSection() {
     setSoundsEnabled(next);
     if (next) {
       unlockNotificationAudio();
-      playAttendanceSound("entry");
+      previewAttendanceSound("entry");
     }
   }, [soundsEnabled]);
 
   const previewExitSound = useCallback(() => {
     unlockNotificationAudio();
-    playAttendanceSound("exit");
+    previewAttendanceSound("exit");
   }, []);
 
   const previewEntrySound = useCallback(() => {
     unlockNotificationAudio();
-    playAttendanceSound("entry");
+    previewAttendanceSound("entry");
   }, []);
+
+  const handleSelectSound = useCallback(
+    (kind: AttendanceSoundKind, soundId: string) => {
+      const patch = kind === "exit" ? { exitSoundId: soundId } : { entrySoundId: soundId };
+      setSoundPrefs(setNotificationSoundPrefs(patch));
+      unlockNotificationAudio();
+      previewNotificationSound(soundId);
+    },
+    []
+  );
+
+  const handleVolumeChange = useCallback((volume: number) => {
+    setSoundPrefs(setNotificationSoundPrefs({ volume }));
+  }, []);
+
+  const handleVolumeCommit = useCallback(() => {
+    unlockNotificationAudio();
+    previewNotificationSound(soundPrefs.exitSoundId);
+  }, [soundPrefs.exitSoundId]);
+
+  const exitPreset = findSound(soundPrefs.exitSoundId);
+  const entryPreset = findSound(soundPrefs.entrySoundId);
 
   return (
     <div className="space-y-4">
@@ -144,7 +197,7 @@ export function BrowserNotificationsSection() {
             <div className="min-w-0">
               <h3 className="text-sm font-bold text-surface-900">Notification Sounds</h3>
               <p className="mt-1 text-sm text-slate-500">
-                Play a sound when a driver leaves or returns to the garage.
+                Pick a sound for drivers leaving or returning to the garage, adjust the volume, and preview each one.
               </p>
             </div>
           </div>
@@ -158,22 +211,141 @@ export function BrowserNotificationsSection() {
         </div>
 
         {soundsEnabled && (
-          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-surface-200 pt-4">
-            <span className="text-xs text-slate-400">Preview:</span>
-            <button
-              type="button"
-              onClick={previewExitSound}
-              className="rounded-lg bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 transition-colors hover:bg-rose-100"
-            >
-              Exit sound
-            </button>
-            <button
-              type="button"
-              onClick={previewEntrySound}
-              className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 transition-colors hover:bg-emerald-100"
-            >
-              Return sound
-            </button>
+          <div className="mt-5 space-y-5 border-t border-surface-200 pt-5">
+            {/* Volume */}
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+                <Volume2 className="h-4 w-4 text-violet-500" />
+                Volume
+                <span className="rounded-md bg-surface-100 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-slate-500">
+                  {Math.round(soundPrefs.volume * 100)}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={Math.round(soundPrefs.volume * 100)}
+                onChange={(event) => handleVolumeChange(Number(event.target.value) / 100)}
+                onPointerUp={handleVolumeCommit}
+                onKeyUp={handleVolumeCommit}
+                aria-label="Notification sound volume"
+                className="h-1.5 w-full cursor-pointer accent-violet-600 sm:w-56"
+              />
+            </div>
+
+            {/* Sound picker */}
+            <div>
+              <div className="mb-2.5 flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-slate-600">Choose notification sounds</p>
+                <span className="text-[10px] font-medium text-slate-400">
+                  {NOTIFICATION_SOUNDS.length} sounds · plays on select
+                </span>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                {/* Exit sound */}
+                <div className="rounded-xl border border-surface-200 bg-white p-3 shadow-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="exit-sound-select"
+                      className="flex items-center gap-1.5 text-xs font-bold text-slate-600"
+                    >
+                      <span className="flex h-6 w-6 items-center justify-center rounded-md bg-rose-50 text-rose-600 ring-1 ring-rose-100">
+                        <LogOut className="h-3 w-3" />
+                      </span>
+                      Exit sound
+                    </label>
+                    <span className="rounded bg-surface-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-slate-400">
+                      {SOUND_CATEGORY_LABELS[exitPreset.category]}
+                    </span>
+                  </div>
+                  <div className="mt-2 flex items-center gap-2">
+                    <div className="relative min-w-0 flex-1">
+                      <select
+                        id="exit-sound-select"
+                        value={soundPrefs.exitSoundId}
+                        onChange={(event) => handleSelectSound("exit", event.target.value)}
+                        title={exitPreset.description}
+                        className="focus-ring w-full appearance-none rounded-lg border border-surface-200 bg-surface-50/70 py-2 pl-3 pr-8 text-xs font-semibold text-surface-900 outline-none transition-colors hover:border-rose-200 hover:bg-white focus:border-rose-300 focus:bg-white"
+                      >
+                        {SOUND_GROUPS.map((group) => (
+                          <optgroup key={group.category} label={group.label}>
+                            {group.sounds.map((preset) => (
+                              <option key={preset.id} value={preset.id}>
+                                {preset.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={previewExitSound}
+                      aria-label="Preview exit sound"
+                      title={`Preview: ${exitPreset.name}`}
+                      className="focus-ring flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600 ring-1 ring-rose-200 transition-colors hover:bg-rose-100"
+                    >
+                      <Play className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <p className="mt-1.5 truncate text-[10px] text-slate-400">{exitPreset.description}</p>
+                </div>
+
+                {/* Return sound */}
+                <div className="rounded-xl border border-surface-200 bg-white p-3 shadow-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="entry-sound-select"
+                      className="flex items-center gap-1.5 text-xs font-bold text-slate-600"
+                    >
+                      <span className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100">
+                        <LogIn className="h-3 w-3" />
+                      </span>
+                      Return sound
+                    </label>
+                    <span className="rounded bg-surface-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-slate-400">
+                      {SOUND_CATEGORY_LABELS[entryPreset.category]}
+                    </span>
+                  </div>
+                  <div className="mt-2 flex items-center gap-2">
+                    <div className="relative min-w-0 flex-1">
+                      <select
+                        id="entry-sound-select"
+                        value={soundPrefs.entrySoundId}
+                        onChange={(event) => handleSelectSound("entry", event.target.value)}
+                        title={entryPreset.description}
+                        className="focus-ring w-full appearance-none rounded-lg border border-surface-200 bg-surface-50/70 py-2 pl-3 pr-8 text-xs font-semibold text-surface-900 outline-none transition-colors hover:border-emerald-200 hover:bg-white focus:border-emerald-300 focus:bg-white"
+                      >
+                        {SOUND_GROUPS.map((group) => (
+                          <optgroup key={group.category} label={group.label}>
+                            {group.sounds.map((preset) => (
+                              <option key={preset.id} value={preset.id}>
+                                {preset.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={previewEntrySound}
+                      aria-label="Preview return sound"
+                      title={`Preview: ${entryPreset.name}`}
+                      className="focus-ring flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200 transition-colors hover:bg-emerald-100"
+                    >
+                      <Play className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <p className="mt-1.5 truncate text-[10px] text-slate-400">{entryPreset.description}</p>
+                </div>
+              </div>
+            </div>
           </div>
         )}
       </section>
