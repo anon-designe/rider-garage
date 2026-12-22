@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
+  ChevronDown,
   Crosshair,
   LocateFixed,
   Map as MapIcon,
@@ -38,6 +39,8 @@ export type LiveDriverMarker = {
   lat: number;
   lng: number;
   accuracy?: number;
+  heading?: number;
+  speed?: number;
   updatedAt?: number | string;
   updatedLabel: string;
   stale: boolean;
@@ -51,6 +54,8 @@ export type MapFocusRequest = {
   nonce: number;
 };
 
+type MarkerTone = "active" | "inside" | "stale";
+
 type AthensMapProps = {
   drivers: Driver[];
   bikeMap: Record<string, Bike>;
@@ -61,6 +66,8 @@ type AthensMapProps = {
   onRefresh: () => void;
   refreshing: boolean;
   lastRefreshedAt: number | null;
+  /** Requests from outside the map (e.g. a driver card) to focus a driver. */
+  locateRequest?: { driverId: string; nonce: number } | null;
 };
 
 function getInitials(name: string): string {
@@ -76,6 +83,17 @@ function getInitials(name: string): string {
 const headerButtonClass =
   "focus-ring inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-surface-200 bg-white px-3 text-xs font-semibold text-slate-600 shadow-sm transition-all hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-surface-200 disabled:hover:bg-white disabled:hover:text-slate-600";
 
+const TONE_META: Record<MarkerTone, { label: string; dotClass: string; activeClass: string }> = {
+  active: { label: "On shift", dotClass: "bg-emerald-500", activeClass: "ring-emerald-200 bg-emerald-50/70 text-emerald-800" },
+  inside: { label: "In garage", dotClass: "bg-brand-500", activeClass: "ring-brand-200 bg-brand-50/70 text-brand-800" },
+  stale: { label: "Stale", dotClass: "bg-amber-500", activeClass: "ring-amber-200 bg-amber-50/70 text-amber-800" },
+};
+
+function getMarkerTone(marker: LiveDriverMarker): MarkerTone {
+  if (marker.stale) return "stale";
+  return marker.isOutside ? "active" : "inside";
+}
+
 export function AthensMap({
   drivers,
   bikeMap,
@@ -86,6 +104,7 @@ export function AthensMap({
   onRefresh,
   refreshing,
   lastRefreshedAt,
+  locateRequest,
 }: AthensMapProps) {
   const [now, setNow] = useState(() => Date.now());
   const [expanded, setExpanded] = useState(false);
@@ -93,6 +112,13 @@ export function AthensMap({
   const [fitNonce, setFitNonce] = useState(0);
   const [focusRequest, setFocusRequest] = useState<MapFocusRequest | null>(null);
   const focusCounter = useRef(0);
+  const sectionRef = useRef<HTMLElement>(null);
+  const [showTones, setShowTones] = useState<Record<MarkerTone, boolean>>({
+    active: true,
+    inside: true,
+    stale: true,
+  });
+  const [showUntracked, setShowUntracked] = useState(false);
 
   // Refresh relative GPS timestamps ("Live now", "3m ago", stale state).
   useEffect(() => {
@@ -107,7 +133,7 @@ export function AthensMap({
 
   const searchActive = searchQuery.trim().length > 0;
 
-  const markers = useMemo<LiveDriverMarker[]>(() => {
+  const allMarkers = useMemo<LiveDriverMarker[]>(() => {
     const result: LiveDriverMarker[] = [];
     for (const driver of drivers) {
       const location = resolveDriverLocation(driver);
@@ -122,6 +148,8 @@ export function AthensMap({
         lat: location.lat,
         lng: location.lng,
         accuracy: location.accuracy,
+        heading: location.heading,
+        speed: location.speed,
         updatedAt: location.updatedAt,
         updatedLabel: freshness.label,
         stale: freshness.stale,
@@ -136,6 +164,22 @@ export function AthensMap({
     );
     return result;
   }, [drivers, bikeMap, activeDriverIds, now]);
+
+  const markers = useMemo(
+    () => allMarkers.filter((marker) => showTones[getMarkerTone(marker)]),
+    [allMarkers, showTones],
+  );
+
+  const toneCounts = useMemo(() => {
+    const counts: Record<MarkerTone, number> = { active: 0, inside: 0, stale: 0 };
+    for (const marker of allMarkers) counts[getMarkerTone(marker)] += 1;
+    return counts;
+  }, [allMarkers]);
+
+  const untrackedDrivers = useMemo(
+    () => drivers.filter((driver) => !resolveDriverLocation(driver)),
+    [drivers],
+  );
 
   const driverById = useMemo(() => new Map(drivers.map((driver) => [driver.id, driver])), [drivers]);
 
@@ -157,25 +201,46 @@ export function AthensMap({
     });
   };
 
+  const toggleTone = (tone: MarkerTone) => {
+    setShowTones((prev) => ({ ...prev, [tone]: !prev[tone] }));
+  };
+
+  const showAllTones = () => setShowTones({ active: true, inside: true, stale: true });
+
+  // Locate requests coming from driver cards outside the map.
+  useEffect(() => {
+    if (!locateRequest) return;
+    const marker = allMarkers.find((item) => item.id === locateRequest.driverId);
+    if (!marker) return;
+    const tone = getMarkerTone(marker);
+    setShowTones((prev) => (prev[tone] ? prev : { ...prev, [tone]: true }));
+    sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    handleFocusMarker(marker);
+    // Only react to new locate nonces.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locateRequest?.nonce]);
+
   const trackedCount = markers.length;
-  const untrackedCount = Math.max(0, drivers.length - trackedCount);
+  const allTrackedCount = allMarkers.length;
+  const hiddenByFiltersCount = allTrackedCount - trackedCount;
+  const untrackedCount = untrackedDrivers.length;
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-surface-200 bg-white shadow-sm">
+    <section ref={sectionRef} className="scroll-mt-4 overflow-hidden rounded-2xl border border-surface-200 bg-white shadow-sm">
       {/* Header */}
       <div className="relative border-b border-surface-100 bg-gradient-to-r from-brand-50/80 via-white to-white px-4 py-3.5 sm:px-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-center gap-3">
             <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-md shadow-brand-200">
               <MapIcon className="h-5 w-5" strokeWidth={1.9} />
-              {trackedCount > 0 && (
+              {allTrackedCount > 0 && (
                 <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-white" />
               )}
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-sm font-bold text-surface-900 sm:text-base">Athens Live Map</h3>
-                {trackedCount > 0 ? (
+                {allTrackedCount > 0 ? (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 ring-1 ring-emerald-200">
                     <span className="relative flex h-1.5 w-1.5">
                       <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
@@ -194,8 +259,10 @@ export function AthensMap({
                 Athens, Attica · OpenStreetMap ·{" "}
                 {searchActive
                   ? `${trackedCount} matching driver${trackedCount === 1 ? "" : "s"} on the map`
-                  : trackedCount > 0
-                    ? `${trackedCount} of ${drivers.length} driver${drivers.length === 1 ? "" : "s"} on the map`
+                  : allTrackedCount > 0
+                    ? `${trackedCount} of ${drivers.length} driver${drivers.length === 1 ? "" : "s"} on the map${
+                        hiddenByFiltersCount > 0 ? ` · ${hiddenByFiltersCount} hidden` : ""
+                      }`
                     : "Waiting for driver GPS coordinates"}
               </p>
             </div>
@@ -207,7 +274,7 @@ export function AthensMap({
               onClick={() => setFitNonce((value) => value + 1)}
               disabled={trackedCount === 0}
               className={headerButtonClass}
-              title="Fit all GPS drivers in view"
+              title="Fit all visible GPS drivers in view"
             >
               <LocateFixed className="h-3.5 w-3.5" />
               <span>Fit Fleet</span>
@@ -305,7 +372,7 @@ export function AthensMap({
           </div>
         </div>
 
-        <aside className="flex max-h-[250px] min-h-0 flex-col border-t border-surface-100 bg-white lg:max-h-none lg:border-l lg:border-t-0">
+        <aside className="flex max-h-[340px] min-h-0 flex-col border-t border-surface-100 bg-white lg:max-h-none lg:border-l lg:border-t-0">
           <div className="flex items-center justify-between border-b border-surface-100 px-4 py-3">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
               <Satellite className="h-3.5 w-3.5 text-brand-500" />
@@ -328,19 +395,34 @@ export function AthensMap({
                 {searchActive ? <Search className="h-6 w-6" /> : <Satellite className="h-6 w-6" />}
               </div>
               <p className="mt-3 text-xs font-bold text-slate-600">
-                {searchActive ? "No matching drivers on the map" : "Waiting for GPS signal"}
+                {searchActive
+                  ? "No matching drivers on the map"
+                  : allTrackedCount > 0
+                    ? "All GPS drivers are hidden by filters"
+                    : "Waiting for GPS signal"}
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
                 {searchActive
                   ? "Try a different name, phone number, App ID or bike plate."
-                  : "Driver locations appear here automatically as soon as the driver app starts sending GPS coordinates."}
+                  : allTrackedCount > 0
+                    ? "Re-enable a status below to show them on the map again."
+                    : "Driver locations appear here automatically as soon as the driver app starts sending GPS coordinates."}
               </p>
+              {allTrackedCount > 0 && !searchActive && (
+                <button
+                  type="button"
+                  onClick={showAllTones}
+                  className="focus-ring mt-3 rounded-lg border border-surface-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 shadow-sm transition-colors hover:bg-brand-50 hover:text-brand-700"
+                >
+                  Show all statuses
+                </button>
+              )}
             </div>
           ) : (
             <>
               <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto p-2">
                 {markers.map((marker) => {
-                  const tone = marker.stale ? "stale" : marker.isOutside ? "active" : "inside";
+                  const tone = getMarkerTone(marker);
                   const avatarClass =
                     tone === "active"
                       ? "from-emerald-400 to-emerald-600"
@@ -389,26 +471,72 @@ export function AthensMap({
                 })}
               </div>
 
-              <div className="border-t border-surface-100 bg-slate-50/70 px-4 py-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[10px] font-medium text-slate-500">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> On shift
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-brand-500" /> In garage
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" /> Stale
-                  </span>
+              <div className="border-t border-surface-100 bg-slate-50/70 px-3 py-2">
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter drivers by status">
+                  {(Object.keys(TONE_META) as MarkerTone[]).map((tone) => {
+                    const meta = TONE_META[tone];
+                    const isVisible = showTones[tone];
+                    return (
+                      <button
+                        key={tone}
+                        type="button"
+                        onClick={() => toggleTone(tone)}
+                        aria-pressed={isVisible}
+                        title={isVisible ? `Hide ${meta.label.toLowerCase()} drivers` : `Show ${meta.label.toLowerCase()} drivers`}
+                        className={`focus-ring inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[10px] font-semibold ring-1 transition-all ${
+                          isVisible
+                            ? meta.activeClass
+                            : "bg-transparent text-slate-400 ring-slate-200 line-through hover:bg-white"
+                        }`}
+                      >
+                        <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass} ${isVisible ? "" : "opacity-40"}`} />
+                        {meta.label}
+                        <span className="tabular-nums opacity-70">{toneCounts[tone]}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
+            </>
+          )}
 
-              {untrackedCount > 0 && (
-                <div className="border-t border-surface-100 px-4 py-2 text-[10px] font-medium text-slate-400">
+          {untrackedCount > 0 && (
+            <div className="border-t border-surface-100">
+              <button
+                type="button"
+                onClick={() => setShowUntracked((value) => !value)}
+                aria-expanded={showUntracked}
+                className="focus-ring flex w-full items-center justify-between gap-2 px-4 py-2 text-left text-[10px] font-medium text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-700"
+              >
+                <span>
                   {untrackedCount} driver{untrackedCount === 1 ? "" : "s"} without GPS signal
+                </span>
+                <ChevronDown className={`h-3 w-3 shrink-0 transition-transform ${showUntracked ? "rotate-180" : ""}`} />
+              </button>
+              {showUntracked && (
+                <div className="max-h-36 space-y-0.5 overflow-y-auto border-t border-surface-100 p-1.5">
+                  {untrackedDrivers.map((driver) => (
+                    <button
+                      key={driver.id}
+                      type="button"
+                      onClick={() => onOpenProfile?.(driver)}
+                      title={`Open ${driver.name}'s profile`}
+                      className="focus-ring flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-slate-50"
+                    >
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-slate-100 text-[9px] font-bold text-slate-500">
+                        {getInitials(driver.name)}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[11px] font-semibold text-surface-900">{driver.name}</span>
+                        <span className="block truncate text-[9px] font-medium text-slate-400">
+                          {driver.appId || driver.phone}
+                        </span>
+                      </span>
+                    </button>
+                  ))}
                 </div>
               )}
-            </>
+            </div>
           )}
         </aside>
       </div>

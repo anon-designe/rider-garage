@@ -11,6 +11,7 @@ import { useToast } from "@/components/ui/toast";
 import { DriverCard } from "./driver-card";
 import { DriverProfileModal } from "./driver-profile-modal";
 import { AthensMap } from "./athens-map";
+import { resolveDriverLocation } from "@/lib/geo";
 import type { Driver } from "@/types/driver";
 
 type FilterType = "all" | "active" | "with-bike" | "waiting";
@@ -117,6 +118,13 @@ export function DashboardSection() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [profileDriver, setProfileDriver] = useState<Driver | null>(null);
   const handleOpenProfile = useCallback((driver: Driver) => setProfileDriver(driver), []);
+
+  const [locateRequest, setLocateRequest] = useState<{ driverId: string; nonce: number } | null>(null);
+  const locateNonceRef = useRef(0);
+  const handleLocateDriver = useCallback((driverId: string) => {
+    locateNonceRef.current += 1;
+    setLocateRequest({ driverId, nonce: locateNonceRef.current });
+  }, []);
 
   const filteredDrivers = useMemo(() => {
     let result = drivers;
@@ -551,6 +559,7 @@ export function DashboardSection() {
             onRefresh={handleRefresh}
             refreshing={refreshing}
             lastRefreshedAt={lastRefreshedAt}
+            locateRequest={locateRequest}
           />
 
           {/* Section header */}
@@ -623,6 +632,7 @@ export function DashboardSection() {
                   bike={driver.bikeId ? bikeMap[driver.bikeId] : undefined}
                   garage={driver.garageId ? garageMap[driver.garageId] : undefined}
                   onProfile={() => setProfileDriver(driver)}
+                  onLocate={resolveDriverLocation(driver) ? () => handleLocateDriver(driver.id) : undefined}
                   viewMode={viewMode}
                   deliveryCategories={deliveryCategories}
                   showGarage={user?.role === "admin"}

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
+import { MarkerClusterGroup, type MarkerCluster } from "leaflet.markercluster";
 import { RefreshCw, WifiOff } from "lucide-react";
 import {
   ATHENS_CENTER,
@@ -15,6 +16,9 @@ const OSM_TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const OSM_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors';
 
+/** Individual markers are always shown from this zoom level onwards. */
+const CLUSTER_DISABLE_ZOOM = 16;
+
 type AthensLeafletMapProps = {
   markers: LiveDriverMarker[];
   expanded: boolean;
@@ -24,11 +28,19 @@ type AthensLeafletMapProps = {
   onOpenProfile?: (driverId: string) => void;
 };
 
+type MarkerTone = "active" | "inside" | "stale";
+
+type RgMarker = L.Marker & {
+  rgId?: string;
+  rgTone?: MarkerTone;
+};
+
 type MarkerEntry = {
-  marker: L.Marker;
+  marker: RgMarker;
   positionSig: string;
   iconSig: string;
   popupSig: string;
+  data: LiveDriverMarker;
 };
 
 function getInitials(name: string): string {
@@ -58,9 +70,43 @@ function escapeHtml(value: string): string {
   });
 }
 
-function getMarkerTone(marker: LiveDriverMarker): "active" | "inside" | "stale" {
+function getMarkerTone(marker: LiveDriverMarker): MarkerTone {
   if (marker.stale) return "stale";
   return marker.isOutside ? "active" : "inside";
+}
+
+const TONE_COLORS: Record<MarkerTone, string> = {
+  active: "#059669",
+  inside: "#0f766e",
+  stale: "#d97706",
+};
+
+function normalizeHeading(heading: unknown): number | null {
+  if (typeof heading !== "number" || !Number.isFinite(heading)) return null;
+  return ((heading % 360) + 360) % 360;
+}
+
+/** Cluster bubble: emerald when it contains drivers on shift, amber when all stale. */
+function createClusterIcon(cluster: MarkerCluster<L.Marker>): L.DivIcon {
+  const children = cluster.getAllChildMarkers() as RgMarker[];
+  const count = cluster.getChildCount();
+  let active = 0;
+  let stale = 0;
+  for (const child of children) {
+    if (child.rgTone === "active") active += 1;
+    else if (child.rgTone === "stale") stale += 1;
+  }
+
+  const tone: MarkerTone = active > 0 ? "active" : stale === count ? "stale" : "inside";
+  const size = count < 10 ? 38 : count < 50 ? 46 : 54;
+  const color = TONE_COLORS[tone];
+
+  return L.divIcon({
+    className: "rg-map-cluster",
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+    html: `<span class="rg-map-cluster__inner" style="--rg-cluster-color:${color};width:${size}px;height:${size}px">${count}</span>`,
+  });
 }
 
 type GpsSignal = {
@@ -94,8 +140,13 @@ function createSignalBars(level: GpsSignal["level"]): HTMLElement {
 
 function createMarkerIcon(marker: LiveDriverMarker): L.DivIcon {
   const tone = getMarkerTone(marker);
-  const color = tone === "active" ? "#059669" : tone === "stale" ? "#d97706" : "#0d9488";
+  const color = TONE_COLORS[tone];
   const pulse = tone === "active" ? '<span class="rg-map-pin__pulse"></span>' : "";
+  const heading = normalizeHeading(marker.heading);
+  const headingArrow =
+    heading !== null
+      ? `<span class="rg-map-pin__heading" style="--rg-heading:${heading.toFixed(1)}deg" aria-hidden="true"></span>`
+      : "";
 
   return L.divIcon({
     className: "rg-map-marker",
@@ -105,6 +156,7 @@ function createMarkerIcon(marker: LiveDriverMarker): L.DivIcon {
     html: `
       <div class="rg-map-pin rg-map-pin--${tone}" style="--rg-pin-color:${color}">
         ${pulse}
+        ${headingArrow}
         <span class="rg-map-pin__body">${escapeHtml(getInitials(marker.name))}</span>
         <span class="rg-map-pin__tip"></span>
       </div>
@@ -161,6 +213,10 @@ function createPopupElement(
 
   addRow("Bike", marker.bikePlate || "Not assigned");
   if (marker.phone) addRow("Phone", marker.phone);
+  if (typeof marker.speed === "number" && Number.isFinite(marker.speed)) {
+    const kmh = Math.max(0, marker.speed * 3.6);
+    addRow("Speed", `${Math.round(kmh)} km/h`);
+  }
 
   const foot = el("div", "rg-pop__foot");
   const updated = el("span", marker.stale ? "rg-pop__updated is-stale" : "rg-pop__updated");
@@ -196,6 +252,8 @@ function popupSignature(marker: LiveDriverMarker): string {
     marker.stale ? "1" : "0",
     marker.updatedLabel,
     marker.accuracy ?? "",
+    marker.heading ?? "",
+    marker.speed ?? "",
   ].join("|");
 }
 
@@ -209,14 +267,23 @@ export default function AthensLeafletMap({
 }: AthensLeafletMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
-  const markerLayerRef = useRef<L.LayerGroup | null>(null);
+  const markerLayerRef = useRef<MarkerClusterGroup<L.Marker> | null>(null);
   const markerEntriesRef = useRef<Map<string, MarkerEntry>>(new Map());
+  const accuracyCircleRef = useRef<{ circle: L.Circle; id: string } | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
   const tileErrorCountRef = useRef(0);
 
   const markersRef = useRef(markers);
   const onOpenProfileRef = useRef(onOpenProfile);
   const [tileIssue, setTileIssue] = useState(false);
+
+  const clearAccuracyCircle = () => {
+    const current = accuracyCircleRef.current;
+    if (current) {
+      current.circle.remove();
+      accuracyCircleRef.current = null;
+    }
+  };
 
   useEffect(() => {
     markersRef.current = markers;
@@ -268,7 +335,20 @@ export default function AthensLeafletMap({
     tiles.addTo(map);
     tileLayerRef.current = tiles;
 
-    const markerLayer = L.layerGroup().addTo(map);
+    const markerLayer = new MarkerClusterGroup<L.Marker>({
+      maxClusterRadius: 48,
+      iconCreateFunction: createClusterIcon,
+      disableClusteringAtZoom: CLUSTER_DISABLE_ZOOM,
+      spiderfyOnMaxZoom: true,
+      showCoverageOnHover: false,
+      zoomToBoundsOnClick: true,
+      animate: true,
+      animateAddingMarkers: false,
+      removeOutsideVisibleBounds: true,
+    });
+    // MarkerClusterGroup extends L.FeatureGroup at runtime; the plugin's bundled
+    // types target Leaflet 2's generic signature, so cast to register it on the map.
+    map.addLayer(markerLayer as unknown as L.Layer);
     markerLayerRef.current = markerLayer;
     markerEntriesRef.current.clear();
     mapRef.current = map;
@@ -285,6 +365,7 @@ export default function AthensLeafletMap({
     return () => {
       window.clearTimeout(initialSizeTimer);
       resizeObserver?.disconnect();
+      clearAccuracyCircle();
       markerEntriesRef.current.clear();
       markerEntriesRef.current = new Map();
       markerLayerRef.current = null;
@@ -301,21 +382,24 @@ export default function AthensLeafletMap({
 
     const entries = markerEntriesRef.current;
     const nextIds = new Set(markers.map((marker) => marker.id));
+    let toneChanged = false;
 
     for (const [id, entry] of entries) {
       if (!nextIds.has(id)) {
         layer.removeLayer(entry.marker);
         entries.delete(id);
+        if (accuracyCircleRef.current?.id === id) clearAccuracyCircle();
       }
     }
 
     for (const marker of markers) {
+      const tone = getMarkerTone(marker);
       const positionSig = `${marker.lat},${marker.lng}`;
       const iconSig = [
-        getMarkerTone(marker),
+        tone,
         getInitials(marker.name),
-        marker.isOutside ? "1" : "0",
         marker.stale ? "1" : "0",
+        normalizeHeading(marker.heading) ?? "",
       ].join("|");
       const nextPopupSig = popupSignature(marker);
       const existing = entries.get(marker.id);
@@ -326,25 +410,56 @@ export default function AthensLeafletMap({
           riseOnHover: true,
           riseOffset: 250,
           keyboard: true,
-        });
+        }) as RgMarker;
+        leafletMarker.rgId = marker.id;
+        leafletMarker.rgTone = tone;
         leafletMarker.bindPopup(createPopupElement(marker, onOpenProfileRef), {
           className: "rg-map-popup-wrapper",
-          maxWidth: 260,
-          minWidth: 236,
+          maxWidth: 220,
+          minWidth: 204,
           autoPan: true,
           autoPanPadding: [24, 24],
           offset: [0, 2],
         });
-        leafletMarker.addTo(layer);
+        leafletMarker.on("popupopen", () => {
+          const current = markerEntriesRef.current.get(marker.id);
+          const map = mapRef.current;
+          if (!current || !map) return;
+          clearAccuracyCircle();
+          const accuracy = current.data.accuracy;
+          if (typeof accuracy === "number" && Number.isFinite(accuracy) && accuracy > 0) {
+            const circle = L.circle([current.data.lat, current.data.lng], {
+              // Cap the visual radius so a very poor fix doesn't cover the whole map.
+              radius: Math.min(accuracy, 1000),
+              color: "#0d9488",
+              weight: 1.5,
+              opacity: 0.6,
+              fillColor: "#14b8a6",
+              fillOpacity: 0.12,
+              interactive: false,
+            }).addTo(map);
+            accuracyCircleRef.current = { circle, id: marker.id };
+          }
+        });
+        leafletMarker.on("popupclose", () => {
+          if (accuracyCircleRef.current?.id === marker.id) clearAccuracyCircle();
+        });
+        layer.addLayer(leafletMarker);
         entries.set(marker.id, {
           marker: leafletMarker,
           positionSig,
           iconSig,
           popupSig: nextPopupSig,
+          data: marker,
         });
         continue;
       }
 
+      existing.data = marker;
+      if (existing.marker.rgTone !== tone) {
+        existing.marker.rgTone = tone;
+        toneChanged = true;
+      }
       if (existing.positionSig !== positionSig) {
         existing.marker.setLatLng([marker.lat, marker.lng]);
         existing.positionSig = positionSig;
@@ -358,25 +473,36 @@ export default function AthensLeafletMap({
         existing.popupSig = nextPopupSig;
       }
     }
+
+    if (toneChanged) layer.refreshClusters();
   }, [markers]);
 
-  // Fly to a driver selected from the side panel and open their popup.
+  // Fly to a driver selected from the side panel (or a card) and open their popup.
   useEffect(() => {
     if (!focusRequest) return;
     const map = mapRef.current;
     if (!map) return;
 
-    map.flyTo([focusRequest.lat, focusRequest.lng], Math.max(map.getZoom(), 15), {
+    map.flyTo([focusRequest.lat, focusRequest.lng], Math.max(map.getZoom(), CLUSTER_DISABLE_ZOOM), {
       duration: 0.75,
     });
 
-    const timer = window.setTimeout(() => {
-      if (mapRef.current !== map) return;
+    let opened = false;
+    const openPopup = () => {
+      if (opened || mapRef.current !== map) return;
+      opened = true;
+      map.off("moveend", openPopup);
       const entry = markerEntriesRef.current.get(focusRequest.id);
       entry?.marker.openPopup();
-    }, 800);
+    };
+    map.once("moveend", openPopup);
+    // Fallback for when the map is already centered at the target zoom (no moveend fires).
+    const timer = window.setTimeout(openPopup, 900);
 
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      map.off("moveend", openPopup);
+    };
   }, [focusRequest]);
 
   // Recenter on Athens.

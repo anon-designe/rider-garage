@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import { Phone, Calendar, Bike as BikeIcon, UserCircle, Home, Package, Store } from "lucide-react";
+import { Phone, Calendar, Bike as BikeIcon, UserCircle, Home, Package, Store, MapPin } from "lucide-react";
 import type { Driver } from "@/types/driver";
 import type { Bike } from "@/types/bike";
 import type { DeliveryCategory } from "@/types/delivery-category";
@@ -14,12 +14,14 @@ type DriverCardProps = {
   bike?: Bike;
   garage?: Garage;
   onProfile: () => void;
+  /** When provided, shows a "Locate on map" action (driver has GPS coordinates). */
+  onLocate?: () => void;
   viewMode?: "grid" | "list";
   deliveryCategories?: DeliveryCategory[];
   showGarage?: boolean;
 };
 
-const DriverCardComponent = function DriverCard({ driver, bike, garage, onProfile, viewMode = "grid", deliveryCategories = [], showGarage = false }: DriverCardProps) {
+const DriverCardComponent = function DriverCard({ driver, bike, garage, onProfile, onLocate, viewMode = "grid", deliveryCategories = [], showGarage = false }: DriverCardProps) {
   const { activeDriverIds } = useLiveShifts();
   const isOutside = activeDriverIds.has(driver.id);
 
@@ -114,6 +116,17 @@ const DriverCardComponent = function DriverCard({ driver, bike, garage, onProfil
           </div>
           <div className="flex items-center gap-2 justify-end">
             {statusBadge}
+            {onLocate && (
+              <button
+                type="button"
+                onClick={onLocate}
+                title="Locate on map"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-surface-200 bg-surface-50 px-2.5 py-1.5 text-xs font-medium text-surface-600 shadow-sm transition-all hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200"
+              >
+                <MapPin className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Locate</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onProfile}
@@ -184,8 +197,19 @@ const DriverCardComponent = function DriverCard({ driver, bike, garage, onProfil
           </div>
         </div>
 
-        {/* Profile button */}
-        <div className="mt-auto flex justify-end pt-1">
+        {/* Actions */}
+        <div className="mt-auto flex justify-end gap-2 pt-1">
+          {onLocate && (
+            <button
+              type="button"
+              onClick={onLocate}
+              title="Locate on map"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-surface-200 bg-surface-50 px-3 py-1.5 text-xs font-medium text-surface-600 shadow-sm transition-all hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200"
+            >
+              <MapPin className="h-3.5 w-3.5" />
+              Locate
+            </button>
+          )}
           <button
             type="button"
             onClick={onProfile}
