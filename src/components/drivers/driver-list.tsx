@@ -14,7 +14,7 @@ type ViewMode = "list" | "grid";
 type DriverListProps = {
   drivers: Driver[];
   onEdit: (driver: Driver) => void;
-  onDelete: (id: string) => void | Promise<void>;
+  onDelete: (id: string) => void;
   readOnly?: boolean;
   viewMode?: ViewMode;
   deliveryCategories?: DeliveryCategory[];
@@ -148,10 +148,7 @@ const DriverListComponent = function DriverList({ drivers, onEdit, onDelete, rea
           <ConfirmDeleteModal
             title="Delete Driver"
             description="This action cannot be undone."
-            onConfirm={async () => {
-              await onDelete(deletingId);
-              setDeletingId(null);
-            }}
+            onConfirm={() => { onDelete(deletingId); setDeletingId(null); }}
             onCancel={() => setDeletingId(null)}
           />
         )}
@@ -275,10 +272,7 @@ const DriverListComponent = function DriverList({ drivers, onEdit, onDelete, rea
         <ConfirmDeleteModal
           title="Delete Driver"
           description="This action cannot be undone."
-          onConfirm={async () => {
-            await onDelete(deletingId);
-            setDeletingId(null);
-          }}
+          onConfirm={() => { onDelete(deletingId); setDeletingId(null); }}
           onCancel={() => setDeletingId(null)}
         />
       )}

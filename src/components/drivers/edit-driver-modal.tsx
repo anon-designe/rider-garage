@@ -12,7 +12,7 @@ import { driverEditSchema, type DriverEditFormData } from "@/lib/schemas";
 
 type EditDriverModalProps = {
   driver: Driver | null;
-  onSave: (id: string, changes: Partial<Omit<Driver, "id">>) => void | Promise<unknown>;
+  onSave: (id: string, changes: Partial<Omit<Driver, "id">>) => void;
   onChangeId?: (oldId: string, newId: string) => Promise<void>;
   onClose: () => void;
   existingIds?: string[];
@@ -48,8 +48,6 @@ export function EditDriverModal({ driver, onSave, onChangeId, onClose, existingI
   const [bikeId, setBikeId] = useState("");
   const [deliveryCategoryIds, setDeliveryCategoryIds] = useState<string[]>([]);
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
-  const [submitError, setSubmitError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (driver) {
@@ -112,9 +110,7 @@ export function EditDriverModal({ driver, onSave, onChangeId, onClose, existingI
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (submitting) return;
     setValidationErrors({});
-    setSubmitError("");
     
     if (!name.trim() || !appId.trim() || !driver) return;
     if (isDuplicateId) return;
@@ -142,7 +138,15 @@ export function EditDriverModal({ driver, onSave, onChangeId, onClose, existingI
       return;
     }
 
-    const nextId = customId.trim() || driver.id;
+    // Handle ID change first if needed
+    if (hasIdChanged && onChangeId && customId.trim()) {
+      try {
+        await onChangeId(driver.id, customId.trim());
+      } catch {
+        return; // Abort if ID change failed
+      }
+    }
+
     const changes: Partial<Omit<Driver, "id">> = {
       name,
       phone,
@@ -154,21 +158,9 @@ export function EditDriverModal({ driver, onSave, onChangeId, onClose, existingI
     if (garageId) changes.garageId = garageId;
     if (bikeId) changes.bikeId = bikeId;
     if (deliveryCategoryIds.length > 0) changes.deliveryCategoryIds = deliveryCategoryIds;
-
-    setSubmitting(true);
-    try {
-      // Change the ID first, then save edits under the NEW id so the old id
-      // is not recreated as a partial ghost record.
-      if (hasIdChanged && onChangeId && nextId !== driver.id) {
-        await onChangeId(driver.id, nextId);
-      }
-      await onSave(nextId, changes);
-      onClose();
-    } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : "Failed to save changes. Please try again.");
-    } finally {
-      setSubmitting(false);
-    }
+    // Always use original driver.id - ID change is handled separately by onChangeId
+    onSave(driver.id, changes);
+    onClose();
   }
 
   return (
@@ -364,32 +356,25 @@ export function EditDriverModal({ driver, onSave, onChangeId, onClose, existingI
             </div>
           </div>
 
-          {submitError && (
-            <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm font-medium text-rose-600 ring-1 ring-rose-100">
-              {submitError}
-            </p>
-          )}
-
           <div className="flex justify-end gap-3 pt-3">
             <button
               type="button"
               onClick={onClose}
-              disabled={submitting}
-              className="rounded-xl border border-surface-200 bg-white px-5 py-2.5 text-sm font-semibold text-surface-700 shadow-sm transition-all hover:bg-surface-50 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-xl border border-surface-200 bg-white px-5 py-2.5 text-sm font-semibold text-surface-700 shadow-sm transition-all hover:bg-surface-50 hover:shadow-md"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={isDuplicateId || submitting}
+              disabled={isDuplicateId}
               className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold shadow-md transition-all active:scale-[0.98] ${
-                isDuplicateId || submitting
+                isDuplicateId
                   ? "bg-surface-200 text-slate-400 cursor-not-allowed"
                   : "bg-brand-600 text-white shadow-brand-200 hover:bg-brand-700 hover:shadow-lg"
               }`}
             >
               <Save className="h-4 w-4" />
-              {submitting ? "Saving..." : "Save Changes"}
+              Save Changes
             </button>
           </div>
         </form>

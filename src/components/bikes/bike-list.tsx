@@ -11,7 +11,7 @@ import { ConfirmDeleteModal } from "@/components/shared/confirm-delete-modal";
 type BikeListProps = {
   bikes: Bike[];
   onEdit: (bike: Bike) => void;
-  onDelete: (id: string) => void | Promise<void>;
+  onDelete: (id: string) => void;
   readOnly?: boolean;
   compact?: boolean;
   viewMode?: "grid" | "list";
@@ -132,10 +132,7 @@ const BikeListComponent = function BikeList({ bikes, onEdit, onDelete, readOnly 
           <ConfirmDeleteModal
             title="Delete Bike"
             description="This action cannot be undone."
-            onConfirm={async () => {
-              await onDelete(deletingId);
-              setDeletingId(null);
-            }}
+            onConfirm={() => { onDelete(deletingId); setDeletingId(null); }}
             onCancel={() => setDeletingId(null)}
           />
         )}
@@ -242,10 +239,7 @@ const BikeListComponent = function BikeList({ bikes, onEdit, onDelete, readOnly 
         <ConfirmDeleteModal
           title="Delete Bike"
           description="This action cannot be undone."
-          onConfirm={async () => {
-            await onDelete(deletingId);
-            setDeletingId(null);
-          }}
+          onConfirm={() => { onDelete(deletingId); setDeletingId(null); }}
           onCancel={() => setDeletingId(null)}
         />
       )}

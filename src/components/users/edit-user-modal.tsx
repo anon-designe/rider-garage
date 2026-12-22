@@ -13,7 +13,7 @@ import { userEditSchema, type UserEditFormData } from "@/lib/schemas";
 
 type EditUserModalProps = {
   user: User | null;
-  onSave: (id: string, changes: Partial<Omit<User, "id">>) => void | Promise<unknown>;
+  onSave: (id: string, changes: Partial<Omit<User, "id">>) => void;
   onChangeId?: (oldId: string, newId: string) => Promise<void>;
   onClose: () => void;
   existingUsernames?: string[];
@@ -48,8 +48,6 @@ export function EditUserModal({ user, onSave, onChangeId, onClose, existingUsern
   const [garageId, setGarageId] = useState("");
   const [customPerms, setCustomPerms] = useState<CustomPermissions>({});
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
-  const [submitError, setSubmitError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
 
   const otherUsernames = user ? existingUsernames.filter(u => u !== user.username.toLowerCase()) : existingUsernames;
   const otherIds = user ? existingIds.filter(id => id !== user.id) : existingIds;
@@ -99,9 +97,7 @@ export function EditUserModal({ user, onSave, onChangeId, onClose, existingUsern
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (submitting) return;
     setValidationErrors({});
-    setSubmitError("");
     
     if (!name.trim() || !username.trim() || !user) return;
     if (isDuplicateUsername || isDuplicateId || !hasValidGarageAssignment) return;
@@ -130,34 +126,26 @@ export function EditUserModal({ user, onSave, onChangeId, onClose, existingUsern
       return;
     }
 
-    const nextId = customId.trim() || user.id;
+    // Handle ID change if different
+    if (customId.trim() && customId.trim() !== user.id && onChangeId) {
+      await onChangeId(user.id, customId.trim());
+    }
+
     const changes: Partial<Omit<User, "id">> = { name, username, email, phone, role };
+    // Only touch the password when a new one was entered; always store it hashed.
+    if (password.trim()) {
+      changes.password = await hashPassword(password);
+    }
+    if (role === "garage" && garageId) {
+      changes.garageId = garageId;
+    } else {
+      changes.garageId = undefined;
+    }
     // Save customPermissions: use null to clear existing overrides, or the object if has overrides
     changes.customPermissions = Object.keys(customPerms).length > 0 ? customPerms : null;
-
-    setSubmitting(true);
-    try {
-      // Only touch the password when a new one was entered; always store it hashed.
-      if (password.trim()) {
-        changes.password = await hashPassword(password);
-      }
-      if (role === "garage" && garageId) {
-        changes.garageId = garageId;
-      } else {
-        changes.garageId = undefined;
-      }
-      // Change the ID first, then save edits under the NEW id so the old id
-      // is not recreated as a partial ghost record.
-      if (nextId !== user.id && onChangeId) {
-        await onChangeId(user.id, nextId);
-      }
-      await onSave(nextId, changes);
-      onClose();
-    } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : "Failed to save changes. Please try again.");
-    } finally {
-      setSubmitting(false);
-    }
+    // Always use original user.id - ID change is handled separately by onChangeId
+    onSave(user.id, changes);
+    onClose();
   }
 
   const hasOverrides = Object.keys(customPerms).length > 0;
@@ -453,26 +441,20 @@ export function EditUserModal({ user, onSave, onChangeId, onClose, existingUsern
             />
           )}
 
-          {submitError && (
-            <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm font-medium text-rose-600 ring-1 ring-rose-100">
-              {submitError}
-            </p>
-          )}
-
           <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={onClose} disabled={submitting} className="rounded-xl border border-surface-200 bg-white px-4 py-2.5 text-sm font-medium text-surface-700 transition-colors hover:bg-surface-50 disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" onClick={onClose} className="rounded-xl border border-surface-200 bg-white px-4 py-2.5 text-sm font-medium text-surface-700 transition-colors hover:bg-surface-50">
               Cancel
             </button>
             <button
               type="submit"
-              disabled={isDuplicateUsername || isDuplicateId || !hasValidGarageAssignment || submitting}
+              disabled={isDuplicateUsername || isDuplicateId || !hasValidGarageAssignment}
               className={`rounded-xl px-4 py-2.5 text-sm font-semibold shadow-md transition-all active:scale-[0.98] ${
-                isDuplicateUsername || isDuplicateId || !hasValidGarageAssignment || submitting
+                isDuplicateUsername || isDuplicateId || !hasValidGarageAssignment
                   ? "bg-surface-200 text-slate-400 cursor-not-allowed"
                   : "bg-brand-600 text-white shadow-brand-200 hover:bg-brand-700"
               }`}
             >
-              {submitting ? "Saving..." : "Save Changes"}
+              Save Changes
             </button>
           </div>
         </form>

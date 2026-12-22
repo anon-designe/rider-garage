@@ -8,21 +8,25 @@ import {
   useCallback,
   type ReactNode,
 } from "react";
-import { ref, onValue, set, update, get } from "firebase/database";
+import { ref, onValue, set, update, remove, get } from "firebase/database";
 import { db } from "@/lib/firebase";
 import type { Driver } from "@/types/driver";
-import { allocateNextId, assertCustomIdUsable, reserveId } from "@/lib/sequential-id";
-import { updateIfExists } from "@/lib/db-helpers";
-
-async function assertIdNotTaken(path: string, id: string): Promise<void> {
-  const snap = await get(ref(db, path));
-  if (snap.exists()) throw new Error(`ID "${id}" already exists.`);
-}
 
 function stripUndefined<T extends object>(obj: T): Partial<T> {
   return Object.fromEntries(
     Object.entries(obj).filter(([, v]) => v !== undefined)
   ) as Partial<T>;
+}
+
+function generateDriverId(existingIds: string[]): string {
+  const prefix = "DRV-";
+  let counter = 1;
+  let newId = `${prefix}${String(counter).padStart(3, "0")}`;
+  while (existingIds.includes(newId)) {
+    counter++;
+    newId = `${prefix}${String(counter).padStart(3, "0")}`;
+  }
+  return newId;
 }
 
 type DriversContextValue = {
@@ -60,41 +64,34 @@ export function DriversProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const addDriver = useCallback(async (driver: Omit<Driver, "id">, customId?: string): Promise<string> => {
-    const trimmedCustomId = customId?.trim();
-    if (trimmedCustomId) {
-      await assertIdNotTaken(`drivers/${trimmedCustomId}`, trimmedCustomId);
-      await assertCustomIdUsable("DRV", "drivers", trimmedCustomId);
-    }
-    const driverId = trimmedCustomId || await allocateNextId("DRV", "drivers", drivers.map(d => d.id));
+    const driverId = customId || generateDriverId(drivers.map(d => d.id));
     const driverRef = ref(db, `drivers/${driverId}`);
     await set(driverRef, stripUndefined(driver));
-    if (trimmedCustomId) await reserveId("DRV", "drivers", driverId);
 
-    // If bike assigned, update bike record with driverId (only if it still exists)
+    // If bike assigned, update bike record with driverId
     if (driver.bikeId) {
-      await updateIfExists(`bikes/${driver.bikeId}`, { driverId });
+      await update(ref(db, `bikes/${driver.bikeId}`), { driverId });
     }
 
     return driverId;
   }, [drivers]);
 
   const updateDriver = useCallback(async (id: string, changes: Partial<Omit<Driver, "id">>) => {
-    const driverSnap = await get(ref(db, `drivers/${id}`));
-    if (!driverSnap.exists()) throw new Error("Driver not found.");
-    const currentData = driverSnap.val() as Driver;
-
     // If bikeId changed, update old and new bike records
     if (changes.bikeId !== undefined) {
-      const oldBikeId = currentData.bikeId;
+      // Get current driver data to find old bike
+      const driverSnap = await get(ref(db, `drivers/${id}`));
+      const currentData = driverSnap.val() as Driver | null;
+      const oldBikeId = currentData?.bikeId;
 
       // Remove driverId from old bike
       if (oldBikeId && oldBikeId !== changes.bikeId) {
-        await updateIfExists(`bikes/${oldBikeId}`, { driverId: null });
+        await update(ref(db, `bikes/${oldBikeId}`), { driverId: null });
       }
 
       // Add driverId to new bike
       if (changes.bikeId) {
-        await updateIfExists(`bikes/${changes.bikeId}`, { driverId: id });
+        await update(ref(db, `bikes/${changes.bikeId}`), { driverId: id });
       }
     }
 
@@ -103,70 +100,25 @@ export function DriversProvider({ children }: { children: ReactNode }) {
 
   const changeDriverId = useCallback(async (oldId: string, newId: string) => {
     const oldRef = ref(db, `drivers/${oldId}`);
+    const newRef = ref(db, `drivers/${newId}`);
     const snapshot = await get(oldRef);
     if (!snapshot.exists()) throw new Error("Driver not found");
-    await assertIdNotTaken(`drivers/${newId}`, newId);
     const data = snapshot.val();
-
-    const bikesSnap = await get(ref(db, "bikes"));
-    const bikesData = (bikesSnap.val() ?? {}) as Record<string, { driverId?: string }>;
-    const updates: Record<string, unknown> = {
-      [`drivers/${newId}`]: data,
-      [`drivers/${oldId}`]: null,
-    };
-
-    // Keep every bike pointing at this driver linked to the new ID
-    for (const [bikeId, bike] of Object.entries(bikesData)) {
-      if (bike?.driverId === oldId) updates[`bikes/${bikeId}/driverId`] = newId;
-    }
-
-    await update(ref(db), updates);
-    await Promise.all([
-      reserveId("DRV", "drivers", oldId),
-      reserveId("DRV", "drivers", newId),
-    ]);
+    await set(newRef, data);
+    await remove(oldRef);
   }, []);
 
   const deleteDriver = useCallback(async (id: string) => {
-    const [bikesSnap, attendanceSnap, trackersSnap] = await Promise.all([
-      get(ref(db, "bikes")),
-      get(ref(db, "attendance")),
-      get(ref(db, "couriertrack/iosTrackers")).catch(() => null),
-    ]);
-    const bikesData = (bikesSnap.val() ?? {}) as Record<string, { driverId?: string }>;
-    const updates: Record<string, null> = { [`drivers/${id}`]: null };
+    // Get driver data to check if they have a bike
+    const driverSnap = await get(ref(db, `drivers/${id}`));
+    const driverData = driverSnap.val() as Driver | null;
 
-    // Detach every bike assigned to this driver (not only driver.bikeId,
-    // which may be stale or out of sync).
-    for (const [bikeId, bike] of Object.entries(bikesData)) {
-      if (bike?.driverId === id) updates[`bikes/${bikeId}/driverId`] = null;
+    // Remove driverId from bike if assigned
+    if (driverData?.bikeId) {
+      await update(ref(db, `bikes/${driverData.bikeId}`), { driverId: null });
     }
 
-    // End any open shift for this driver; otherwise it stays "active" forever.
-    const attendanceData = (attendanceSnap.val() ?? {}) as Record<
-      string,
-      { driverId?: string; clockOut?: string | null }
-    >;
-    for (const [recordId, record] of Object.entries(attendanceData)) {
-      if (record?.driverId === id && !record.clockOut) {
-        updates[`attendance/${recordId}`] = null;
-      }
-    }
-
-    // Revoke OwnTracks devices linked to this driver so they stop posting
-    // locations for a deleted record.
-    const trackersData = (trackersSnap?.val() ?? {}) as Record<
-      string,
-      { driverId?: string }
-    >;
-    for (const [tokenHash, tracker] of Object.entries(trackersData)) {
-      if (tracker?.driverId === id) {
-        updates[`couriertrack/iosTrackers/${tokenHash}`] = null;
-      }
-    }
-
-    await update(ref(db), updates);
-    await reserveId("DRV", "drivers", id);
+    await remove(ref(db, `drivers/${id}`));
   }, []);
 
   return (
