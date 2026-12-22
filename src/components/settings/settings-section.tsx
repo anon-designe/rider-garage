@@ -1,7 +1,25 @@
 "use client";
 
 import { useState, useRef, useCallback } from "react";
-import { Download, Upload, FileText, FileSpreadsheet, FileJson, Sheet, CheckCircle2, AlertTriangle, Loader2, Users, Bike, Warehouse, ClipboardList, Database, X, Info } from "lucide-react";
+import {
+  Download,
+  Upload,
+  FileText,
+  FileSpreadsheet,
+  FileJson,
+  Sheet,
+  CheckCircle2,
+  AlertTriangle,
+  Loader2,
+  Users,
+  Bike,
+  Warehouse,
+  ClipboardList,
+  Database,
+  X,
+  Info,
+  Check,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   exportJSON,
@@ -60,8 +78,8 @@ const FORMATS: {
   },
   {
     id: "csv",
-    label: "CSV",
-    desc: "Import to Sheets",
+    label: "Google Sheets",
+    desc: "CSV — import to Sheets",
     icon: Sheet,
     color: "text-blue-600",
     bg: "bg-blue-50",
@@ -93,6 +111,15 @@ const SCOPES: {
   { id: "attendance", label: "Attendance", icon: ClipboardList },
 ];
 
+const SUMMARY_LABELS: Record<string, string> = {
+  drivers: "Drivers",
+  bikes: "Bikes",
+  users: "Users",
+  garages: "Garages",
+  attendance: "Attendance",
+  deliveryCategories: "Categories",
+};
+
 /* ────────────────────────────────────────────────────────────────
    Small UI atoms
    ──────────────────────────────────────────────────────────────── */
@@ -108,18 +135,52 @@ function Toast({
   onClose: () => void;
 }) {
   const cfg = {
-    success: { cls: "bg-emerald-50 ring-emerald-200 text-emerald-800", icon: CheckCircle2, iconCls: "text-emerald-500" },
-    error: { cls: "bg-rose-50 ring-rose-200 text-rose-800", icon: AlertTriangle, iconCls: "text-rose-500" },
-    info: { cls: "bg-sky-50 ring-sky-200 text-sky-800", icon: Info, iconCls: "text-sky-500" },
+    success: {
+      cls: "bg-emerald-50 ring-emerald-200 text-emerald-800",
+      icon: CheckCircle2,
+      iconCls: "text-emerald-500",
+    },
+    error: {
+      cls: "bg-rose-50 ring-rose-200 text-rose-800",
+      icon: AlertTriangle,
+      iconCls: "text-rose-500",
+    },
+    info: {
+      cls: "bg-sky-50 ring-sky-200 text-sky-800",
+      icon: Info,
+      iconCls: "text-sky-500",
+    },
   }[type];
-  const Icon = cfg?.icon;
+  const Icon = cfg.icon;
   return (
-    <div className={cn("flex items-start gap-3 rounded-xl px-4 py-3 ring-1 text-sm", cfg?.cls)}>
-      <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", cfg?.iconCls)} strokeWidth={2} />
+    <div
+      role="status"
+      className={cn("animate-in flex items-start gap-3 rounded-xl px-4 py-3 text-sm ring-1", cfg.cls)}
+    >
+      <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", cfg.iconCls)} strokeWidth={2} />
       <span className="flex-1 leading-snug">{message}</span>
-      <button type="button" onClick={onClose} className="shrink-0 opacity-60 hover:opacity-100">
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Dismiss message"
+        className="shrink-0 rounded-md p-0.5 opacity-60 transition-opacity hover:opacity-100"
+      >
         <X className="h-4 w-4" />
       </button>
+    </div>
+  );
+}
+
+function StepLabel({ step, title, hint }: { step: number; title: string; hint?: string }) {
+  return (
+    <div className="mb-3 flex items-center justify-between gap-3">
+      <div className="flex items-center gap-2">
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[10px] font-bold text-white shadow-sm shadow-brand-200">
+          {step}
+        </span>
+        <p className="text-xs font-bold uppercase tracking-wider text-surface-700">{title}</p>
+      </div>
+      {hint && <span className="text-[11px] font-medium text-slate-400">{hint}</span>}
     </div>
   );
 }
@@ -160,125 +221,161 @@ function ExportPanel({ data }: { data: ExtendedSiteData }) {
 
   const selectedFmt = FORMATS.find((f) => f.id === format)!;
   const selectedScope = SCOPES.find((s) => s.id === scope)!;
+  const SelectedIcon = selectedFmt.icon;
+  const disabled = loading || counts[scope] === 0;
 
   return (
-    <div className="space-y-6">
-      {/* Format selector */}
-      <div>
-        <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-slate-400">
-          1 — Choose Format
-        </p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {FORMATS.map((f) => {
-            const Icon = f.icon;
-            const active = format === f.id;
-            return (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => setFormat(f.id)}
-                className={cn(
-                  "flex flex-col items-center gap-2.5 rounded-2xl border-2 p-4 transition-all",
-                  active
-                    ? `border-brand-400 ${f.bg} shadow-md`
-                    : "border-surface-200 bg-white hover:border-brand-200 hover:bg-brand-50/30"
-                )}
-              >
-                <span
-                  className={cn(
-                    "flex h-10 w-10 items-center justify-center rounded-xl ring-1 transition-all",
-                    active ? `${f.bg} ${f.ring}` : "bg-surface-100 ring-surface-200"
-                  )}
-                >
-                  <Icon className={cn("h-5 w-5", active ? f.color : "text-slate-400")} strokeWidth={1.8} />
-                </span>
-                <div className="text-center">
-                  <p className={cn("text-sm font-bold", active ? "text-surface-900" : "text-slate-600")}>
-                    {f.label}
-                  </p>
-                  <p className="text-[11px] text-slate-400">{f.desc}</p>
-                </div>
-                {active && (
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand-500">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-white" strokeWidth={2.5} />
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Scope selector */}
-      <div>
-        <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-slate-400">
-          2 — Select Data Scope
-        </p>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {SCOPES.map((s) => {
-            const Icon = s.icon;
-            const active = scope === s.id;
-            return (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => setScope(s.id)}
-                className={cn(
-                  "flex items-center gap-3 rounded-xl px-4 py-3 text-left transition-all ring-1",
-                  active
-                    ? "bg-brand-600 text-white ring-brand-500 shadow-md shadow-brand-200/40"
-                    : "bg-white text-slate-600 ring-surface-200 hover:bg-brand-50 hover:ring-brand-200"
-                )}
-              >
-                <Icon className={cn("h-4 w-4 shrink-0", active ? "text-brand-200" : "text-slate-400")} strokeWidth={1.8} />
-                <span className="flex-1 text-sm font-semibold">{s.label}</span>
-                <span
-                  className={cn(
-                    "rounded-full px-2 py-0.5 text-[11px] font-bold",
-                    active ? "bg-brand-500 text-white" : "bg-surface-100 text-slate-500"
-                  )}
-                >
-                  {counts[s.id]}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Summary + action */}
-      <div className="flex flex-wrap items-center gap-4 rounded-2xl bg-surface-50 px-5 py-4 ring-1 ring-surface-200">
-        <div className="flex-1 min-w-0">
-          <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1", selectedFmt.bg, selectedFmt.ring)}>
-            <selectedFmt.icon className={cn("h-4 w-4", selectedFmt.color)} strokeWidth={1.8} />
-          </span>
+    <div className="space-y-5">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_252px]">
+        <div className="space-y-6">
+          {/* Format selector */}
           <div>
-            <p className="text-sm font-semibold text-surface-900">
-              {selectedFmt.label} · {selectedScope.label}
-            </p>
-            <p className="text-xs text-slate-400">
-              {counts[scope]} record{counts[scope] !== 1 ? "s" : ""} · {selectedFmt.ext}
-            </p>
+            <StepLabel step={1} title="Choose Format" hint="Output file type" />
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {FORMATS.map((f) => {
+                const Icon = f.icon;
+                const active = format === f.id;
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setFormat(f.id)}
+                    aria-pressed={active}
+                    className={cn(
+                      "focus-ring group flex items-center gap-3 rounded-2xl border p-3 text-left transition-all",
+                      active
+                        ? "border-brand-400 bg-white shadow-md ring-2 ring-brand-100"
+                        : "border-surface-200 bg-white/80 hover:border-brand-200 hover:bg-white hover:shadow-sm"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 transition-transform group-hover:scale-105",
+                        f.bg,
+                        f.ring
+                      )}
+                    >
+                      <Icon className={cn("h-5 w-5", f.color)} strokeWidth={1.8} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5">
+                        <span className="truncate text-sm font-bold text-surface-900">{f.label}</span>
+                        <span className="shrink-0 rounded bg-surface-100 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-slate-500">
+                          {f.ext}
+                        </span>
+                      </span>
+                      <span className="mt-0.5 block truncate text-[11px] text-slate-400">{f.desc}</span>
+                    </span>
+                    <span
+                      className={cn(
+                        "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-all",
+                        active
+                          ? "border-brand-500 bg-brand-500 text-white"
+                          : "border-surface-300 bg-white text-transparent group-hover:border-brand-300"
+                      )}
+                    >
+                      <Check className="h-3 w-3" strokeWidth={3} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Scope selector */}
+          <div>
+            <StepLabel step={2} title="Select Data Scope" hint="What to include" />
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {SCOPES.map((s) => {
+                const Icon = s.icon;
+                const active = scope === s.id;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setScope(s.id)}
+                    aria-pressed={active}
+                    className={cn(
+                      "focus-ring flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-all",
+                      active
+                        ? "border-brand-500 bg-brand-600 text-white shadow-md shadow-brand-200/40"
+                        : "border-surface-200 bg-white hover:border-brand-200 hover:bg-brand-50/50"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1",
+                        active ? "bg-white/15 text-white ring-white/20" : "bg-surface-100 text-slate-500 ring-surface-200"
+                      )}
+                    >
+                      <Icon className="h-4 w-4" strokeWidth={1.8} />
+                    </span>
+                    <span className={cn("min-w-0 flex-1 truncate text-xs font-bold", active ? "text-white" : "text-surface-800")}>
+                      {s.label}
+                    </span>
+                    <span
+                      className={cn(
+                        "rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums",
+                        active ? "bg-white/20 text-white" : "bg-surface-100 text-slate-500"
+                      )}
+                    >
+                      {counts[s.id].toLocaleString()}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={handleExport}
-          disabled={loading || counts[scope] === 0}
-          className={cn(
-            "inline-flex shrink-0 items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition-all",
-            loading || counts[scope] === 0
-              ? "bg-surface-200 text-slate-400 cursor-not-allowed"
-              : "bg-brand-600 text-white hover:bg-brand-700 shadow-md shadow-brand-200/40 active:scale-95"
-          )}
-        >
-          {loading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Download className="h-4 w-4" />
-          )}
-          {loading ? "Exporting…" : "Export Now"}
-        </button>
+
+        {/* Summary card */}
+        <aside className="lg:sticky lg:top-4 lg:self-start">
+          <div className="rounded-2xl border border-surface-200 bg-gradient-to-b from-white to-surface-50/80 p-4 shadow-sm">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Export Summary</p>
+
+            <div className="mt-3 flex items-center gap-3">
+              <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1", selectedFmt.bg, selectedFmt.ring)}>
+                <SelectedIcon className={cn("h-5 w-5", selectedFmt.color)} strokeWidth={1.8} />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-surface-900">{selectedFmt.label}</p>
+                <p className="text-[11px] text-slate-400">{selectedFmt.ext} file</p>
+              </div>
+            </div>
+
+            <div className="mt-4 space-y-2 border-t border-surface-200 pt-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-400">Scope</span>
+                <span className="truncate font-semibold text-surface-800">{selectedScope.label}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-400">Records</span>
+                <span className="font-bold tabular-nums text-surface-900">{counts[scope].toLocaleString()}</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleExport}
+              disabled={disabled}
+              className={cn(
+                "mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all",
+                disabled
+                  ? "cursor-not-allowed bg-surface-200 text-slate-400"
+                  : "bg-brand-600 text-white shadow-md shadow-brand-200/50 hover:bg-brand-700 active:scale-[0.98]"
+              )}
+            >
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+              {loading ? "Exporting…" : "Export Now"}
+            </button>
+
+            {counts[scope] === 0 && !loading && (
+              <p className="mt-2 text-center text-[10px] font-medium text-slate-400">
+                No records in this scope yet.
+              </p>
+            )}
+          </div>
+        </aside>
       </div>
 
       {toast && <Toast type={toast.type} message={toast.msg} onClose={() => setToast(null)} />}
@@ -362,113 +459,198 @@ function ImportPanel({ onImport }: ImportPanelProps) {
     setPendingData(null);
   }
 
-  return (
-    <div className="space-y-5">
-      {/* Drop zone */}
-      <div
-        onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={onDrop}
-        onClick={() => !loading && inputRef.current?.click()}
-        className={cn(
-          "relative flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-6 py-12 text-center transition-all",
-          loading
-            ? "border-brand-200 bg-brand-50/20 cursor-wait"
-            : dragging
-            ? "border-brand-400 bg-brand-50 cursor-pointer"
-            : "border-surface-300 bg-surface-50/60 hover:border-brand-300 hover:bg-brand-50/30 cursor-pointer"
-        )}
-      >
-        <input
-          ref={inputRef}
-          type="file"
-          accept=".json,.xlsx,.xls,.csv"
-          className="hidden"
-          onChange={onInputChange}
-          disabled={loading}
-        />
-        <span
-          className={cn(
-            "flex h-14 w-14 items-center justify-center rounded-2xl transition-all",
-            dragging ? "bg-brand-100 text-brand-600" : "bg-surface-100 text-slate-400"
-          )}
-        >
-          {loading ? (
-            <Loader2 className="h-7 w-7 animate-spin text-brand-600" />
-          ) : (
-            <Upload className="h-7 w-7" strokeWidth={1.5} />
-          )}
-        </span>
-        <div>
-          <p className="font-semibold text-surface-900">
-            {loading ? "Parsing your file..." : dragging ? "Drop to upload" : "Drop file here or click to browse"}
-          </p>
-          <p className="mt-1 text-sm text-slate-400">Supports JSON, Excel (.xlsx, .xls), or CSV exports</p>
-        </div>
-        {fileName && !dragging && (
-          <span className="rounded-full bg-brand-100 px-3 py-1 text-xs font-semibold text-brand-700">
-            {fileName}
-          </span>
-        )}
-      </div>
+  const openPicker = () => {
+    if (!loading) inputRef.current?.click();
+  };
 
-      {/* Parse result */}
-      {result && (
-        <div
-          className={cn(
-            "rounded-2xl p-5 ring-1",
-            result.ok ? "bg-emerald-50/60 ring-emerald-200" : "bg-rose-50/60 ring-rose-200"
-          )}
-        >
-          {result.ok && result.summary ? (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-5 w-5 text-emerald-500" strokeWidth={2} />
-                <p className="font-semibold text-emerald-800">File parsed successfully</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {Object.entries(result.summary).map(([key, count]) => (
-                  <span key={key} className="rounded-lg bg-white px-3 py-1 text-xs font-semibold text-surface-800 ring-1 ring-emerald-200">
-                    {key}: <span className="text-emerald-700">{count}</span>
-                  </span>
-                ))}
-              </div>
-              {confirmed ? (
-                <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
-                  <CheckCircle2 className="h-4 w-4" strokeWidth={2} />
-                  Data imported into current session.
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_252px]">
+        <div className="space-y-4">
+          {/* Drop zone */}
+          <div
+            role="button"
+            tabIndex={loading ? -1 : 0}
+            aria-label="Upload a backup file"
+            aria-busy={loading}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={onDrop}
+            onClick={openPicker}
+            onKeyDown={(e) => {
+              if (!loading && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                openPicker();
+              }
+            }}
+            className={cn(
+              "focus-ring relative flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-all",
+              loading
+                ? "cursor-wait border-brand-200 bg-brand-50/20"
+                : dragging
+                  ? "cursor-pointer border-brand-400 bg-brand-50 shadow-inner ring-4 ring-brand-100"
+                  : "cursor-pointer border-surface-300 bg-surface-50/60 hover:border-brand-300 hover:bg-brand-50/40"
+            )}
+          >
+            <input
+              ref={inputRef}
+              type="file"
+              accept=".json,.xlsx,.xls,.csv"
+              className="hidden"
+              onChange={onInputChange}
+              disabled={loading}
+            />
+            <span
+              className={cn(
+                "flex h-14 w-14 items-center justify-center rounded-2xl ring-1 transition-all",
+                dragging
+                  ? "scale-105 bg-brand-600 text-white shadow-lg ring-brand-500 shadow-brand-200"
+                  : loading
+                    ? "bg-brand-50 text-brand-600 ring-brand-100"
+                    : "bg-white text-brand-600 shadow-sm ring-surface-200"
+              )}
+            >
+              {loading ? (
+                <Loader2 className="h-6 w-6 animate-spin" />
+              ) : (
+                <Upload className="h-6 w-6" strokeWidth={1.8} />
+              )}
+            </span>
+
+            <div>
+              <p className="text-sm font-bold text-surface-900">
+                {loading ? "Parsing your file…" : dragging ? "Drop the file to upload" : "Drop a backup file here"}
+              </p>
+              <p className="mt-1 text-xs text-slate-400">
+                {dragging ? "Release to start reading the file" : "or click to browse — JSON, Excel, or CSV"}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap justify-center gap-1.5">
+              {["JSON", "XLSX", "XLS", "CSV"].map((fmt) => (
+                <span
+                  key={fmt}
+                  className="rounded-md bg-white px-2 py-0.5 text-[10px] font-bold text-slate-500 ring-1 ring-surface-200"
+                >
+                  {fmt}
+                </span>
+              ))}
+            </div>
+
+            {fileName && !dragging && (
+              <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 ring-1 ring-brand-200">
+                <FileText className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{fileName}</span>
+              </span>
+            )}
+          </div>
+
+          {/* Parse result */}
+          {result && (
+            <div
+              className={cn(
+                "rounded-2xl border p-4",
+                result.ok
+                  ? "border-emerald-200 bg-gradient-to-br from-emerald-50/80 to-white"
+                  : "border-rose-200 bg-rose-50/70"
+              )}
+            >
+              {result.ok && result.summary ? (
+                <div className="space-y-3">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-600 ring-1 ring-emerald-200">
+                      <CheckCircle2 className="h-4 w-4" strokeWidth={2} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-emerald-900">File parsed successfully</p>
+                      <p className="mt-0.5 text-[11px] text-emerald-700/80">
+                        Review the detected records before importing.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {Object.entries(result.summary).map(([key, count]) => (
+                      <div key={key} className="rounded-xl bg-white px-3 py-2 ring-1 ring-emerald-100">
+                        <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                          {SUMMARY_LABELS[key] ?? key}
+                        </p>
+                        <p className="text-base font-bold tabular-nums text-surface-900">{count}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  {confirmed ? (
+                    <div className="flex items-center gap-2 rounded-xl bg-emerald-100/70 px-3 py-2 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={2} />
+                      Data imported into current session.
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
+                      <div className="flex items-start gap-2">
+                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" strokeWidth={2} />
+                        <p className="text-[11px] leading-relaxed text-amber-800">
+                          Importing will replace the currently loaded data for the matched categories.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleConfirm}
+                        className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm shadow-emerald-200/50 transition-all hover:bg-emerald-700 active:scale-[0.98]"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={2} />
+                        Confirm Import
+                      </button>
+                    </div>
+                  )}
                 </div>
               ) : (
-                <div className="flex items-center gap-3 pt-1">
-                  <p className="flex-1 text-xs text-emerald-700">
-                    Importing will replace current in-memory data for the matched categories.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleConfirm}
-                    className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white transition-all hover:bg-emerald-700 active:scale-95 shadow-md shadow-emerald-200/40"
-                  >
-                    <Upload className="h-4 w-4" />
-                    Confirm Import
-                  </button>
+                <div className="flex items-start gap-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-600 ring-1 ring-rose-200">
+                    <AlertTriangle className="h-4 w-4" strokeWidth={2} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-rose-800">Import failed</p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-rose-700">{result.error}</p>
+                  </div>
                 </div>
               )}
             </div>
-          ) : (
-            <div className="flex items-start gap-2 text-sm text-rose-700">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" strokeWidth={2} />
-              <p>{result.error}</p>
-            </div>
           )}
         </div>
-      )}
 
-      {/* Info note */}
-      <div className="flex items-start gap-3 rounded-xl bg-sky-50 px-4 py-3 ring-1 ring-sky-200 text-sm text-sky-700">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-500" strokeWidth={2} />
-        <p>
-          To import data from Excel or Google Sheets, first export it as JSON from this system, edit the file if needed, then re-import it here.
-        </p>
+        {/* Help sidebar */}
+        <aside className="lg:sticky lg:top-4 lg:self-start">
+          <div className="rounded-2xl border border-surface-200 bg-surface-50/70 p-4">
+            <div className="flex items-center gap-2 text-xs font-bold text-surface-900">
+              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-sky-100 text-sky-600 ring-1 ring-sky-200">
+                <Info className="h-3.5 w-3.5" />
+              </span>
+              How to import
+            </div>
+            <ol className="mt-3 space-y-2.5">
+              {[
+                "Upload a JSON, Excel, or CSV export file.",
+                "Review the detected records before confirming.",
+                "Confirm to replace matching data currently loaded.",
+              ].map((text, index) => (
+                <li key={text} className="flex gap-2.5 text-[11px] leading-relaxed text-slate-500">
+                  <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white text-[9px] font-bold text-slate-500 ring-1 ring-surface-200">
+                    {index + 1}
+                  </span>
+                  {text}
+                </li>
+              ))}
+            </ol>
+            <p className="mt-3 border-t border-surface-200 pt-3 text-[10px] leading-relaxed text-slate-400">
+              Editing in Excel or Google Sheets? Export JSON from this system first, make your edits,
+              then import it back here.
+            </p>
+          </div>
+        </aside>
       </div>
     </div>
   );
@@ -494,61 +676,65 @@ export function SettingsSection({ onImport }: ImportExportSectionProps) {
 
   const data: ExtendedSiteData = { drivers, bikes, users, garages, attendance, deliveryCategories };
 
-  const tabs: {
-    id: ActiveTab;
-    label: string;
-    icon: React.ElementType;
-  }[] = [
+  const tabs: { id: ActiveTab; label: string; icon: React.ElementType }[] = [
     { id: "export", label: "Export", icon: Download },
     { id: "import", label: "Import", icon: Upload },
   ];
 
   return (
-    <div className="glass-panel rounded-2xl p-6 ring-1 ring-white/60">
+    <div className="glass-panel overflow-hidden rounded-2xl ring-1 ring-white/60">
       {/* Header */}
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 shadow-lg shadow-brand-200/40 text-white">
-            <Download className="h-5 w-5" />
-          </div>
-          <div>
-            <h3 className="text-base font-bold text-surface-900">Import & Export</h3>
-            <p className="mt-0.5 max-w-xl text-sm text-slate-500">
-              Transfer data in multiple formats — PDF, Excel, CSV, or JSON. Choose data scope and export or import with one click.
-            </p>
-          </div>
-        </div>
+      <div className="relative overflow-hidden border-b border-surface-200/80 bg-gradient-to-r from-brand-50/80 via-white to-white px-5 py-5 sm:px-6">
+        <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-brand-500/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-16 left-1/3 h-32 w-32 rounded-full bg-violet-500/5 blur-3xl" />
 
-        {/* Tab switcher */}
-        <div className="flex shrink-0 rounded-xl bg-surface-100 p-1 ring-1 ring-surface-200">
-          {tabs.map((t) => {
-            const Icon = t.icon;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id)}
-                className={cn(
-                  "flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all",
-                  tab === t.id
-                    ? "bg-brand-600 text-white shadow-md shadow-brand-200/40"
-                    : "text-slate-500 hover:text-surface-900"
-                )}
-              >
-                <Icon className="h-4 w-4" strokeWidth={2} />
-                {t.label}
-              </button>
-            );
-          })}
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-200/50">
+              {tab === "export" ? <Download className="h-5 w-5" /> : <Upload className="h-5 w-5" />}
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-base font-extrabold text-surface-900 sm:text-lg">Import &amp; Export</h3>
+                <span className="rounded-full bg-brand-100/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-700 ring-1 ring-brand-200/70">
+                  {tab === "export" ? "Backup" : "Restore"}
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
+                Transfer your data in multiple formats — PDF, Excel, Google Sheets CSV, or JSON.
+              </p>
+            </div>
+          </div>
+
+          {/* Tab switcher */}
+          <div className="flex shrink-0 self-start rounded-xl bg-surface-100 p-1 ring-1 ring-surface-200 sm:self-auto">
+            {tabs.map((t) => {
+              const Icon = t.icon;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTab(t.id)}
+                  aria-pressed={tab === t.id}
+                  className={cn(
+                    "focus-ring inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition-all sm:text-sm",
+                    tab === t.id
+                      ? "bg-brand-600 text-white shadow-md shadow-brand-200/40"
+                      : "text-slate-500 hover:text-surface-900"
+                  )}
+                >
+                  <Icon className="h-4 w-4" strokeWidth={2} />
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      <div className="border-t border-surface-200 pt-6">
-        {tab === "export" ? (
-          <ExportPanel data={data} />
-        ) : (
-          <ImportPanel onImport={onImport} />
-        )}
+      {/* Body */}
+      <div className="p-5 sm:p-6">
+        {tab === "export" ? <ExportPanel data={data} /> : <ImportPanel onImport={onImport} />}
       </div>
     </div>
   );
