@@ -133,15 +133,10 @@ export function DriversProvider({ children }: { children: ReactNode }) {
 
     // Release the bike link BEFORE removing the driver so the bike stays consistent
     if (driverData?.bikeId) {
-      const bikeSnap = await get(ref(db, `bikes/${driverData.bikeId}`));
-      const bike = bikeSnap.val() as { driverId?: string | null } | null;
-      if (bike?.driverId === id) {
-        await update(ref(db, `bikes/${driverData.bikeId}`), { driverId: null });
-      }
+      await update(ref(db, `bikes/${driverData.bikeId}`), { driverId: null });
     }
 
     await remove(ref(db, `drivers/${id}`));
-    setDrivers((prev) => prev.filter((d) => d.id !== id));
   }, []);
 
   return (

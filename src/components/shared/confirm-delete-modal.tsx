@@ -1,92 +1,53 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
 import { X, AlertTriangle, Lock } from "lucide-react";
 import { useUsers } from "@/contexts/control-panel-context";
-import { useAuth } from "@/contexts/auth-context";
 import { useModalBehavior } from "@/hooks/use-modal";
 import { isHashedPassword, verifyPassword } from "@/lib/crypto";
 
 type ConfirmDeleteModalProps = {
   title: string;
   description: string;
-  onConfirm: () => void | Promise<void>;
+  onConfirm: () => void;
   onCancel: () => void;
 };
 
 export function ConfirmDeleteModal({ title, description, onConfirm, onCancel }: ConfirmDeleteModalProps) {
+  useModalBehavior(true, onCancel);
   const { users } = useUsers();
-  const { user } = useAuth();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState<null | "checking" | "deleting">(null);
-  const busyRef = useRef(false);
-
-  const cancel = useCallback(() => {
-    if (!busyRef.current) onCancel();
-  }, [onCancel]);
-
-  useModalBehavior(true, cancel);
+  const [checking, setChecking] = useState(false);
 
   async function handleConfirm() {
-    if (busyRef.current) return;
-    setError("");
-
-    const admins = users.filter((u) => u.role === "admin");
-    if (admins.length === 0) {
+    if (checking) return;
+    const admin = users.find((u) => u.role === "admin");
+    if (!admin) {
       setError("No admin account found.");
       return;
     }
-
-    // Prefer the signed-in admin's own password, then accept any other admin.
-    const currentAdmin = user ? admins.find((u) => u.id === user.id) : undefined;
-    const candidates = currentAdmin
-      ? [currentAdmin, ...admins.filter((u) => u.id !== currentAdmin.id)]
-      : admins;
-
-    busyRef.current = true;
-    setBusy("checking");
+    setChecking(true);
     let valid = false;
     try {
-      for (const admin of candidates) {
-        valid = isHashedPassword(admin.password)
-          ? await verifyPassword(password, admin.password)
-          : password === admin.password;
-        if (valid) break;
-      }
-    } catch {
-      valid = false;
+      valid = isHashedPassword(admin.password)
+        ? await verifyPassword(password, admin.password)
+        : password === admin.password;
+    } finally {
+      setChecking(false);
     }
-
     if (!valid) {
-      busyRef.current = false;
-      setBusy(null);
       setError("Incorrect admin password.");
       setPassword("");
       return;
     }
-
-    setBusy("deleting");
-    try {
-      await onConfirm();
-      busyRef.current = false;
-      setBusy(null);
-      onCancel();
-    } catch (err) {
-      busyRef.current = false;
-      setBusy(null);
-      setPassword("");
-      setError(err instanceof Error ? err.message : "Delete failed. Please try again.");
-    }
+    onConfirm();
   }
 
-  if (typeof document === "undefined") return null;
-
-  const modal = (
+  return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-label={title}>
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={cancel} />
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onCancel} />
 
       {/* Modal */}
       <div className="relative w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-surface-200">
@@ -101,9 +62,8 @@ export function ConfirmDeleteModal({ title, description, onConfirm, onCancel }: 
           </div>
           <button
             type="button"
-            onClick={cancel}
-            disabled={busy !== null}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-red-400 transition-colors hover:bg-red-100 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+            onClick={onCancel}
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-red-400 transition-colors hover:bg-red-100 hover:text-red-600"
           >
             <X className="h-4 w-4" />
           </button>
@@ -120,19 +80,16 @@ export function ConfirmDeleteModal({ title, description, onConfirm, onCancel }: 
             <input
               type="password"
               value={password}
-              disabled={busy !== null}
               onChange={(e) => { setPassword(e.target.value); setError(""); }}
               onKeyDown={(e) => { if (e.key === "Enter") void handleConfirm(); }}
               placeholder="Admin password"
-              className="w-full rounded-xl border border-surface-200 py-2.5 pl-10 pr-4 text-sm text-surface-900 placeholder-slate-400 outline-none transition-all focus:border-brand-400 focus:ring-2 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-surface-50"
+              className="w-full rounded-xl border border-surface-200 py-2.5 pl-10 pr-4 text-sm text-surface-900 placeholder-slate-400 outline-none transition-all focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
               autoFocus
             />
           </div>
 
           {error && (
-            <div role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700 ring-1 ring-red-100">
-              {error}
-            </div>
+            <p className="text-sm font-medium text-red-600">{error}</p>
           )}
         </div>
 
@@ -140,24 +97,21 @@ export function ConfirmDeleteModal({ title, description, onConfirm, onCancel }: 
         <div className="flex items-center justify-end gap-3 border-t border-surface-200 bg-surface-50 px-6 py-4">
           <button
             type="button"
-            onClick={cancel}
-            disabled={busy !== null}
-            className="rounded-xl px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-surface-100 disabled:cursor-not-allowed disabled:opacity-50"
+            onClick={onCancel}
+            className="rounded-xl px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-surface-100"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={() => void handleConfirm()}
-            disabled={busy !== null}
+            disabled={checking}
             className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:bg-red-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {busy === "checking" ? "Checking..." : busy === "deleting" ? "Deleting..." : "Delete"}
+            {checking ? "Checking..." : "Delete"}
           </button>
         </div>
       </div>
     </div>
   );
-
-  return createPortal(modal, document.body);
 }
