@@ -114,16 +114,23 @@ export function BikesProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const deleteBike = useCallback(async (id: string) => {
+    if (!id) return;
     // Get bike data to check if it has a driver
     const bikeSnap = await get(ref(db, `bikes/${id}`));
     const bikeData = bikeSnap.val() as Bike | null;
+    if (!bikeData) return; // already gone
 
     // Remove bikeId from driver if assigned
     if (bikeData?.driverId) {
-      await update(ref(db, `drivers/${bikeData.driverId}`), { bikeId: null });
+      const driverSnap = await get(ref(db, `drivers/${bikeData.driverId}`));
+      const driver = driverSnap.val() as { bikeId?: string | null } | null;
+      if (driver?.bikeId === id) {
+        await update(ref(db, `drivers/${bikeData.driverId}`), { bikeId: null });
+      }
     }
 
     await remove(ref(db, `bikes/${id}`));
+    setBikes((prev) => prev.filter((b) => b.id !== id));
   }, []);
 
   return (

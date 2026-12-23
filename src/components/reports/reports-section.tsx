@@ -612,7 +612,7 @@ export function ReportsSection() {
                   </span>
                   <div className="min-w-0 flex-1 text-left">
                     <div className="font-semibold text-surface-900 group-hover:text-rose-700">Export as PDF</div>
-                    <div className="text-[11px] text-slate-400">Drivers · Fleet · Garages</div>
+                    <div className="text-[11px] text-slate-400">Drivers · Fleet · Garages · Attendance</div>
                   </div>
                   <span className="shrink-0 rounded-md bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-600 ring-1 ring-rose-200">PDF</span>
                 </button>

@@ -12,7 +12,7 @@ type ViewMode = "list" | "grid";
 type GarageListProps = {
   garages: Garage[];
   onEdit: (garage: Garage) => void;
-  onDelete: (id: string) => void;
+  onDelete: (id: string) => void | Promise<void>;
   onView: (garage: Garage) => void;
   viewMode?: ViewMode;
 };
@@ -123,7 +123,7 @@ export function GarageList({ garages, onEdit, onDelete, onView, viewMode = "grid
           <ConfirmDeleteModal
             title="Delete Garage"
             description="This action cannot be undone."
-            onConfirm={() => { onDelete(deletingId); setDeletingId(null); }}
+            onConfirm={() => onDelete(deletingId)}
             onCancel={() => setDeletingId(null)}
           />
         )}
@@ -206,7 +206,7 @@ export function GarageList({ garages, onEdit, onDelete, onView, viewMode = "grid
         <ConfirmDeleteModal
           title="Delete Garage"
           description="This action cannot be undone."
-          onConfirm={() => { onDelete(deletingId); setDeletingId(null); }}
+          onConfirm={() => onDelete(deletingId)}
           onCancel={() => setDeletingId(null)}
         />
       )}

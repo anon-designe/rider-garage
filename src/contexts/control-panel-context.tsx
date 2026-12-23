@@ -260,15 +260,23 @@ export function ControlPanelProvider({ children }: { children: ReactNode }) {
   }, [users]);
 
   const deleteUser = useCallback(async (id: string) => {
-    const user = users.find((u) => u.id === id);
-    if (user?.role === "admin") {
+    if (!id) return;
+    const snapshot = await get(ref(db, `users/${id}`));
+    const user = snapshot.val() as Omit<User, "id"> | null;
+    if (!user) return;
+    if (user.role === "admin") {
       throw new Error("Cannot delete an Admin user.");
     }
-    if (user?.garageId) {
-      await update(ref(db, `garages/${user.garageId}`), { managerId: null });
+    if (user.garageId) {
+      const garageSnap = await get(ref(db, `garages/${user.garageId}`));
+      const garage = garageSnap.val() as Omit<Garage, "id"> | null;
+      if (garage?.managerId === id) {
+        await update(ref(db, `garages/${user.garageId}`), { managerId: null });
+      }
     }
     await remove(ref(db, `users/${id}`));
-  }, [users]);
+    setUsers((prev) => prev.filter((u) => u.id !== id));
+  }, []);
 
   /* ── Garages CRUD ── */
   const addGarage = useCallback(async (garage: Omit<Garage, "id">, customId?: string): Promise<string> => {
@@ -311,15 +319,22 @@ export function ControlPanelProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const deleteGarage = useCallback(async (id: string) => {
-    const garage = garages.find((g) => g.id === id);
+    if (!id) return;
+    const snapshot = await get(ref(db, `garages/${id}`));
+    const garage = snapshot.val() as Omit<Garage, "id"> | null;
     if (!garage) return;
 
     // Release the manager link so the user isn't orphaned in a deleted garage
     if (garage.managerId) {
-      await update(ref(db, `users/${garage.managerId}`), { garageId: null });
+      const managerSnap = await get(ref(db, `users/${garage.managerId}`));
+      const manager = managerSnap.val() as Omit<User, "id"> | null;
+      if (manager?.garageId === id) {
+        await update(ref(db, `users/${garage.managerId}`), { garageId: null });
+      }
     }
     await remove(ref(db, `garages/${id}`));
-  }, [garages]);
+    setGarages((prev) => prev.filter((g) => g.id !== id));
+  }, []);
 
   /* ── Delivery Categories CRUD ── */
   const addDeliveryCategory = useCallback(async (category: Omit<DeliveryCategory, "id">, customId?: string): Promise<string> => {

@@ -143,7 +143,7 @@ export function GarageView() {
             No bikes assigned to this garage yet.
           </div>
         ) : (
-          <BikeList bikes={myBikes} onEdit={() => {}} onDelete={() => {}} readOnly />
+          <BikeList bikes={myBikes} onEdit={() => {}} onDelete={() => {}} readOnly viewMode="grid" />
         )}
       </div>
 
