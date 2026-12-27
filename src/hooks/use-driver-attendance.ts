@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { ref, onValue, query, orderByChild, equalTo, limitToLast } from "firebase/database";
-import { db } from "@/lib/firebase";
+import { ref, onValue, query, orderByChild, equalTo, limitToLast, db } from "@/lib/rtdb";
 import type { AttendanceRecord } from "@/types/attendance";
 
 const PAGE_SIZE = 25;

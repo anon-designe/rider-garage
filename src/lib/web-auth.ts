@@ -331,7 +331,7 @@ function publicUser(id: string, user: StoredUser): PublicUser {
   };
 }
 
-async function readSessionUser(request: Request): Promise<{
+export async function readSessionUser(request: Request): Promise<{
   userId: string;
   token: string;
   user: PublicUser;

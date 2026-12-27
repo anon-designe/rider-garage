@@ -1,0 +1,13 @@
+import { handleDataStream } from "@/lib/data-api";
+import { preflightResponse } from "@/lib/web-auth";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function GET(request: Request): Promise<Response> {
+  return handleDataStream(request);
+}
+
+export function OPTIONS(): Response {
+  return preflightResponse();
+}

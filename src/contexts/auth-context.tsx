@@ -9,74 +9,17 @@ import {
   useEffect,
   type ReactNode,
 } from "react";
-import type { User, RoleId } from "@/types/user";
-import type { CustomPermissions } from "@/types/user";
+import type { User } from "@/types/user";
 import { setLastActiveTime } from "@/lib/notification-last-active";
+import {
+  ROLE_PERMISSIONS,
+  DEFAULT_PERMISSIONS,
+  resolvePermissions,
+  type Permissions,
+} from "@/lib/permissions";
 
-/* ── Permission matrix ─────────────────────────────────────────────────
-  canEdit:        add / edit / delete records in Bikes & Drivers
-  canManageUsers: access Control Panel (users/garages management)
-  canViewAll:     access all pages
-  canClockDriver: clock drivers in/out from Dashboard
-──────────────────────────────────────────────────────────────────────── */
-export type Permissions = {
-  canEdit: boolean;
-  canManageUsers: boolean;
-  canClockDriver: boolean;
-  canViewReports: boolean;
-  canViewDashboard: boolean;
-  canViewGarages: boolean;
-  canViewBikes: boolean;
-  canViewDrivers: boolean;
-  canViewSettings: boolean;
-};
-
-const ROLE_PERMISSIONS: Record<RoleId, Permissions> = {
-  admin: {
-    canEdit: true,
-    canManageUsers: true,
-    canClockDriver: true,
-    canViewReports: true,
-    canViewDashboard: true,
-    canViewGarages: true,
-    canViewBikes: true,
-    canViewDrivers: true,
-    canViewSettings: true,
-  },
-  supervisor: {
-    canEdit: false,
-    canManageUsers: false,
-    canClockDriver: false,
-    canViewReports: true,
-    canViewDashboard: true,
-    canViewGarages: true,
-    canViewBikes: true,
-    canViewDrivers: true,
-    canViewSettings: false,
-  },
-  observer: {
-    canEdit: false,
-    canManageUsers: false,
-    canClockDriver: false,
-    canViewReports: false,
-    canViewDashboard: true,
-    canViewGarages: false,
-    canViewBikes: true,
-    canViewDrivers: true,
-    canViewSettings: false,
-  },
-  garage: {
-    canEdit: false,
-    canManageUsers: false,
-    canClockDriver: true,
-    canViewReports: false,
-    canViewDashboard: true,
-    canViewGarages: false,
-    canViewBikes: false,
-    canViewDrivers: false,
-    canViewSettings: false,
-  },
-};
+export type { Permissions };
+export { ROLE_PERMISSIONS };
 
 /* ── Context value ─────────────────────────────────────────────────── */
 export type AuthContextValue = {
@@ -87,18 +30,6 @@ export type AuthContextValue = {
   logout: () => void;
   isAuthenticated: boolean;
   isLoading: boolean;
-};
-
-const DEFAULT_PERMISSIONS: Permissions = {
-  canEdit: false,
-  canManageUsers: false,
-  canClockDriver: false,
-  canViewReports: false,
-  canViewDashboard: false,
-  canViewGarages: false,
-  canViewBikes: false,
-  canViewDrivers: false,
-  canViewSettings: false,
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -146,20 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const permissions = useMemo<Permissions>(() => {
     if (!user) return DEFAULT_PERMISSIONS;
-    const base = ROLE_PERMISSIONS[user.role];
-    if (!user.customPermissions) return base;
-    const cp = user.customPermissions as CustomPermissions;
-    return {
-      canEdit:          cp.canEdit          ?? base.canEdit,
-      canManageUsers:   cp.canManageUsers   ?? base.canManageUsers,
-      canClockDriver:   cp.canClockDriver   ?? base.canClockDriver,
-      canViewReports:   cp.canViewReports   ?? base.canViewReports,
-      canViewDashboard: cp.canViewDashboard ?? base.canViewDashboard,
-      canViewGarages:   cp.canViewGarages   ?? base.canViewGarages,
-      canViewBikes:     cp.canViewBikes     ?? base.canViewBikes,
-      canViewDrivers:   cp.canViewDrivers   ?? base.canViewDrivers,
-      canViewSettings:  cp.canViewSettings  ?? base.canViewSettings,
-    };
+    return resolvePermissions(user.role, user.customPermissions);
   }, [user]);
 
   const login = useCallback(
@@ -218,5 +136,4 @@ export function useAuth() {
   return ctx;
 }
 
-/* ── Exported helpers ──────────────────────────────────────────────── */
-export { ROLE_PERMISSIONS };
+

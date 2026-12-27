@@ -8,16 +8,7 @@ import {
   useCallback,
   type ReactNode,
 } from "react";
-import {
-  ref,
-  onValue,
-  push,
-  set,
-  update,
-  remove,
-  get,
-} from "firebase/database";
-import { db } from "@/lib/firebase";
+import { ref, onValue, set, update, remove, get, db } from "@/lib/rtdb";
 import type { User } from "@/types/user";
 import type { Garage } from "@/types/garage";
 import type { DeliveryCategory } from "@/types/delivery-category";
@@ -139,8 +130,8 @@ export function ControlPanelProvider({ children }: { children: ReactNode }) {
             .then((catSnap) => {
               if (!catSnap.exists()) {
                 const promises = DELIVERY_CATEGORIES.map(async (cat) => {
-                  const catRef = push(ref(db, "deliveryCategories"));
-                  await set(catRef, cat);
+                  const { id, ...catData } = cat;
+                  await set(ref(db, `deliveryCategories/${id}`), catData);
                 });
                 return Promise.all(promises);
               }
@@ -240,17 +231,27 @@ export function ControlPanelProvider({ children }: { children: ReactNode }) {
     if (oldUser?.role === "admin") {
       throw new Error("Cannot change the ID of an Admin user.");
     }
-    const oldRef = ref(db, `users/${oldId}`);
-    const newRef = ref(db, `users/${newId}`);
-    const snapshot = await get(oldRef);
-    if (!snapshot.exists()) throw new Error("User not found");
-    const data = snapshot.val();
-    await set(newRef, data);
-    await remove(oldRef);
+    // The password hash is never sent to the browser, so the ID move is done
+    // server-side atomically (copy raw record + delete old).
+    const response = await fetch("/api/users/move", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ oldId, newId }),
+    });
+    let result: { success?: boolean; message?: string; garageId?: string } = {};
+    try {
+      result = (await response.json()) as typeof result;
+    } catch {
+      // Ignore non-JSON response.
+    }
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "Could not change user ID");
+    }
 
     // Update garage reference if user is a manager
-    if (data.garageId) {
-      await update(ref(db, `garages/${data.garageId}`), { managerId: newId });
+    if (result.garageId) {
+      await update(ref(db, `garages/${result.garageId}`), { managerId: newId });
     }
   }, [users]);
 
@@ -295,7 +296,7 @@ export function ControlPanelProvider({ children }: { children: ReactNode }) {
     const newRef = ref(db, `garages/${newId}`);
     const snapshot = await get(oldRef);
     if (!snapshot.exists()) throw new Error("Garage not found");
-    const data = snapshot.val();
+    const data = snapshot.val() as Omit<Garage, "id">;
     await set(newRef, data);
     await remove(oldRef);
 

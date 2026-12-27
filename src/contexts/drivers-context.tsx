@@ -8,8 +8,7 @@ import {
   useCallback,
   type ReactNode,
 } from "react";
-import { ref, onValue, set, update, remove, get } from "firebase/database";
-import { db } from "@/lib/firebase";
+import { ref, onValue, set, update, remove, get, db } from "@/lib/rtdb";
 import { useAuth } from "@/contexts/auth-context";
 import type { Driver } from "@/types/driver";
 

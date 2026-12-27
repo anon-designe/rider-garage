@@ -38,7 +38,9 @@ import {
 import { useDrivers } from "@/contexts/drivers-context";
 import { useBikes } from "@/contexts/bikes-context";
 import { useUsers, useGarages, useDeliveryCategories } from "@/contexts/control-panel-context";
-import { useAttendance } from "@/contexts/attendance-context";
+import { useAttendanceSummary } from "@/hooks/use-attendance-summary";
+import { ref, get, db } from "@/lib/rtdb";
+import type { AttendanceRecord } from "@/types/attendance";
 
 /* ────────────────────────────────────────────────────────────────
    Types
@@ -248,7 +250,22 @@ function StepLabel({
 /* ────────────────────────────────────────────────────────────────
    Export Panel
    ──────────────────────────────────────────────────────────────── */
-function ExportPanel({ data }: { data: ExtendedSiteData }) {
+type ExportBaseData = Omit<ExtendedSiteData, "attendance">;
+
+async function fetchAllAttendance(): Promise<AttendanceRecord[]> {
+  const snap = await get(ref(db, "attendance"));
+  const raw = snap.val() as Record<string, Omit<AttendanceRecord, "id">> | null;
+  if (!raw || typeof raw !== "object") return [];
+  return Object.entries(raw).map(([id, record]) => ({ ...record, id }));
+}
+
+function ExportPanel({
+  data,
+  attendanceCount,
+}: {
+  data: ExportBaseData;
+  attendanceCount: number;
+}) {
   const [format, setFormat] = useState<FormatId>("excel");
   const [scope, setScope] = useState<DataScope>("all");
   const [loading, setLoading] = useState(false);
@@ -262,22 +279,27 @@ function ExportPanel({ data }: { data: ExtendedSiteData }) {
       data.bikes.length +
       data.users.length +
       data.garages.length +
-      data.attendance.length,
+      attendanceCount,
     drivers: data.drivers.length,
     bikes: data.bikes.length,
     users: data.users.length,
     garages: data.garages.length,
-    attendance: data.attendance.length,
+    attendance: attendanceCount,
   };
 
   async function handleExport() {
     setLoading(true);
     setToast(null);
     try {
-      if (format === "json") exportJSON(data, scope);
-      else if (format === "excel") await exportExcel(data, scope);
-      else if (format === "pdf") await exportPDF(data, scope);
-      else if (format === "csv") exportCSV(data, scope);
+      // Attendance history can be large; only download it when the user
+      // actually exports a scope that includes it.
+      const needsAttendance = scope === "all" || scope === "attendance";
+      const attendance = needsAttendance ? await fetchAllAttendance() : [];
+      const exportData: ExtendedSiteData = { ...data, attendance };
+      if (format === "json") exportJSON(exportData, scope);
+      else if (format === "excel") await exportExcel(exportData, scope);
+      else if (format === "pdf") await exportPDF(exportData, scope);
+      else if (format === "csv") exportCSV(exportData, scope);
       setToast({
         type: "success",
         msg: `Your ${FORMATS.find((f) => f.id === format)?.label} export has been downloaded.`,
@@ -959,15 +981,14 @@ export function SettingsSection({ onImport }: ImportExportSectionProps) {
   const { bikes } = useBikes();
   const { users } = useUsers();
   const { garages } = useGarages();
-  const { records: attendance } = useAttendance();
   const { deliveryCategories } = useDeliveryCategories();
+  const { summary: attendanceSummary } = useAttendanceSummary();
 
-  const data: ExtendedSiteData = {
+  const data: ExportBaseData = {
     drivers,
     bikes,
     users,
     garages,
-    attendance,
     deliveryCategories,
   };
 
@@ -1086,7 +1107,7 @@ export function SettingsSection({ onImport }: ImportExportSectionProps) {
         className="animate-in p-5 sm:p-6"
       >
         {tab === "export" ? (
-          <ExportPanel data={data} />
+          <ExportPanel data={data} attendanceCount={attendanceSummary?.totalRecords ?? 0} />
         ) : (
           <ImportPanel onImport={onImport} />
         )}

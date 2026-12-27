@@ -1,5 +1,4 @@
-import { ref, push, set, update, remove } from "firebase/database";
-import { db } from "@/lib/firebase";
+import { ref, set, update, remove, db } from "@/lib/rtdb";
 import type { AttendanceRecord } from "@/types/attendance";
 
 function stripUndefined<T extends object>(obj: T): Partial<T> {
@@ -17,9 +16,9 @@ export async function addAttendanceRecord(
     return customId;
   }
 
-  const newRef = push(ref(db, "attendance"));
-  await set(newRef, stripUndefined(record));
-  return newRef.key!;
+  const newId = `att_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  await set(ref(db, `attendance/${newId}`), stripUndefined(record));
+  return newId;
 }
 
 export async function updateAttendanceRecord(

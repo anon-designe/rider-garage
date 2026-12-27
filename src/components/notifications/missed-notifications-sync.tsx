@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { ref, get } from "firebase/database";
-import { db } from "@/lib/firebase";
+import { ref, get, query, orderByChild, equalTo, limitToLast, db } from "@/lib/rtdb";
 import { useAuth } from "@/contexts/auth-context";
 import { useDrivers } from "@/contexts/drivers-context";
 import { useNotifications } from "@/contexts/notifications-context";
@@ -43,15 +42,22 @@ export function MissedNotificationsSync() {
 
     async function runSync() {
       const sinceIso = getLastActiveTime(userId);
-      const snap = await get(ref(db, "attendance"));
+      // Only fetch the recent window plus any still-open shifts instead of the
+      // entire attendance history.
+      const attendanceRef = ref(db, "attendance");
+      const [recentSnap, openSnap] = await Promise.all([
+        get(query(attendanceRef, orderByChild("clockIn"), limitToLast(200))),
+        get(query(attendanceRef, orderByChild("clockOut"), equalTo(null))),
+      ]);
       if (cancelled) return;
 
-      const data = snap.val() as Record<string, Omit<AttendanceRecord, "id">> | null;
       const records = new Map<string, AttendanceRecord>();
-
-      if (data) {
-        for (const [id, record] of Object.entries(data)) {
-          records.set(id, { ...record, id });
+      for (const snap of [recentSnap, openSnap]) {
+        const data = snap.val() as Record<string, Omit<AttendanceRecord, "id">> | null;
+        if (data) {
+          for (const [id, record] of Object.entries(data)) {
+            records.set(id, { ...record, id });
+          }
         }
       }
 

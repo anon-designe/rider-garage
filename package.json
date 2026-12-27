@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "test": "node --import tsx --test tests/data-acl.test.ts tests/server-db.test.ts tests/web-auth.test.ts tests/data-api.test.ts tests/attendance-summary.test.ts",
     "firebase:export": "node --env-file=.env.migration scripts/firebase-migrate.mjs export",
     "firebase:import": "node --env-file=.env.migration scripts/firebase-migrate.mjs import",
     "firebase:migrate": "node --env-file=.env.migration scripts/firebase-migrate.mjs migrate",
@@ -43,6 +44,7 @@
     "eslint": "^9.27.0",
     "eslint-config-next": "^15.3.2",
     "tailwindcss": "^4.1.7",
+    "tsx": "^4.23.16",
     "typescript": "^5.8.3"
   }
 }

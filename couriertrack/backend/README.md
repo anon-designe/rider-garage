@@ -103,7 +103,7 @@ ID** (`appId` on the driver profile — e.g. `9874562` for `DRV-001` in the curr
 | `ACCESS_TOKEN_TTL_SECONDS` | `3600` | JWT access-token lifetime (lower it to test 401 → refresh automatically). |
 | `REFRESH_TOKEN_TTL_DAYS` | `30` | Refresh-token lifetime. |
 | `FIREBASE_DB_URL` | `https://rider-garage-default-rtdb.firebaseio.com` | Rider Garage RTDB URL that receives `drivers/{courierId}/location`. Set to empty to disable the mirror. |
-| `FIREBASE_DB_SECRET` | empty | Optional RTDB database secret (Firebase Console → Project settings → Service accounts → Database secrets), sent as `?auth=`. When empty the backend writes without `auth`, which works on projects whose RTDB rules are open (as the Rider Garage project currently is). |
+| `FIREBASE_DB_SECRET` | empty | Optional RTDB database secret (Firebase Console → Project settings → Service accounts → Database secrets), sent as `?auth=`. Required: the Rider Garage RTDB rules now deny all direct browser/client access (`database.rules.json`), so the backend must set `FIREBASE_DB_SECRET` to read/write Firebase. |
 | `FIREBASE_MIRROR` | `1` | Set `0` to disable the Firebase mirror completely (the smoke test does this). |
 | `LOG_REQUESTS` | `1` | Set `0` to silence the one-line method/path/status log (never logs bodies or tokens). |
 

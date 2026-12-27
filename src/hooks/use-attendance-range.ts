@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ref, onValue, query, orderByChild, startAt, endAt } from "firebase/database";
-import { db } from "@/lib/firebase";
+import { ref, onValue, query, orderByChild, startAt, endAt, db } from "@/lib/rtdb";
 import type { AttendanceRecord } from "@/types/attendance";
 
 export type UseAttendanceRangeResult = {

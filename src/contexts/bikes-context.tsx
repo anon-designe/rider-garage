@@ -8,8 +8,7 @@ import {
   useCallback,
   type ReactNode,
 } from "react";
-import { ref, onValue, set, update, remove, get } from "firebase/database";
-import { db } from "@/lib/firebase";
+import { ref, onValue, set, update, remove, get, db } from "@/lib/rtdb";
 import { useAuth } from "@/contexts/auth-context";
 import type { Bike } from "@/types/bike";
 
@@ -112,7 +111,7 @@ export function BikesProvider({ children }: { children: ReactNode }) {
     const newRef = ref(db, `bikes/${newId}`);
     const snapshot = await get(oldRef);
     if (!snapshot.exists()) throw new Error("Bike not found");
-    const data = snapshot.val();
+    const data = snapshot.val() as Omit<Bike, "id">;
     await set(newRef, data);
     await remove(oldRef);
 

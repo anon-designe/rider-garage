@@ -6,7 +6,6 @@ import { CpDashboard } from "@/components/control-panel/cp-dashboard";
 import { IphoneTrackingTab } from "@/components/control-panel/iphone-tracking-tab";
 import { AndroidAppTab } from "@/components/control-panel/android-app-tab";
 import { RouteGuard } from "@/components/auth/route-guard";
-import { AttendanceProvider } from "@/contexts/attendance-context";
 
 export default function ControlPanelPage() {
   return (
@@ -14,11 +13,7 @@ export default function ControlPanelPage() {
       <RouteGuard require="canManageUsers">
         <Tabs
           tabs={[
-            { id: "dashboard", label: "Dashboard", content: (
-              <AttendanceProvider>
-                <CpDashboard />
-              </AttendanceProvider>
-            ) },
+            { id: "dashboard", label: "Dashboard", content: <CpDashboard /> },
             { id: "users",     label: "Users",     content: <UsersSection /> },
             { id: "iphone",    label: "iPhone Tracking", content: <IphoneTrackingTab /> },
             { id: "android",   label: "Android App", content: <AndroidAppTab /> },

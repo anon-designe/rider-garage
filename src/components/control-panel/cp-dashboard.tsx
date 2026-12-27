@@ -21,7 +21,8 @@ import {
 import { useUsers, useGarages, useDeliveryCategories } from "@/contexts/control-panel-context";
 import { useDrivers } from "@/contexts/drivers-context";
 import { useBikes } from "@/contexts/bikes-context";
-import { useAttendance } from "@/contexts/attendance-context";
+import { useLiveShifts } from "@/contexts/live-shifts-context";
+import { useAttendanceSummary } from "@/hooks/use-attendance-summary";
 import { useAuth } from "@/contexts/auth-context";
 import { ROLES } from "@/types/user";
 import { cn } from "@/lib/utils";
@@ -212,8 +213,18 @@ export function CpDashboard() {
   const { garages: garageList } = useGarages();
   const { drivers } = useDrivers();
   const { bikes } = useBikes();
-  const { records } = useAttendance();
+  const { activeRecords } = useLiveShifts();
   const { user } = useAuth();
+  // Refresh the server-side aggregate whenever an open shift starts or ends.
+  const activeShiftSignature = useMemo(
+    () =>
+      activeRecords
+        .map((r) => `${r.id}:${r.clockOut ?? "open"}`)
+        .sort()
+        .join("|"),
+    [activeRecords]
+  );
+  const { summary: attendanceSummary } = useAttendanceSummary(activeShiftSignature);
   const { deliveryCategories } = useDeliveryCategories();
   const [activeTab, setActiveTab] = useState("overview");
   const [selectedDeliveryCategoryId, setSelectedDeliveryCategoryId] = useState<string | null>(null);
@@ -248,25 +259,65 @@ export function CpDashboard() {
     return filteredDrivers.filter(d => d.deliveryCategoryIds?.includes(selectedDeliveryCategoryId));
   }, [filteredDrivers, selectedDeliveryCategoryId]);
 
-  const categoryFilteredRecords = useMemo(() => {
-    const categoryFilteredDriverIds = new Set(categoryFilteredDrivers.map(d => d.id));
-    return records.filter((r) => categoryFilteredDriverIds.has(r.driverId));
-  }, [records, categoryFilteredDrivers]);
+  const selectedDriverIds = useMemo(
+    () => new Set(categoryFilteredDrivers.map((d) => d.id)),
+    [categoryFilteredDrivers]
+  );
+
+  // Only the small set of currently open shifts is streamed live.
+  const activeShiftRecords = useMemo(() => {
+    const cutoff = Date.now() - 7 * 86400000;
+    return activeRecords
+      .filter(
+        (r) =>
+          selectedDriverIds.has(r.driverId) &&
+          !r.clockOut &&
+          new Date(r.clockIn).getTime() >= cutoff
+      )
+      .sort((a, b) => new Date(a.clockIn).getTime() - new Date(b.clockIn).getTime());
+  }, [activeRecords, selectedDriverIds]);
+
+  // Recent completed sessions are included in the server aggregate (last 7 days).
+  const recentCompletedRecords = useMemo(() => {
+    const cutoff = Date.now() - 7 * 86400000;
+    return (attendanceSummary?.recentCompleted ?? [])
+      .filter(
+        (r) =>
+          selectedDriverIds.has(r.driverId) &&
+          r.clockOut &&
+          new Date(r.clockIn).getTime() >= cutoff
+      )
+      .sort((a, b) => new Date(b.clockIn).getTime() - new Date(a.clockIn).getTime());
+  }, [attendanceSummary, selectedDriverIds]);
+
+  const completedLast7DaysCount = useMemo(
+    () =>
+      categoryFilteredDrivers.reduce(
+        (sum, d) => sum + (attendanceSummary?.byDriver[d.id]?.completedLast7Days ?? 0),
+        0
+      ),
+    [categoryFilteredDrivers, attendanceSummary]
+  );
 
   /* ── computed stats ── */
   const stats = useMemo(() => {
-    const activeDrivers = categoryFilteredDrivers.filter((d) =>
-      categoryFilteredRecords.some((r) => r.driverId === d.id && r.clockIn && !r.clockOut)
+    const totals = categoryFilteredDrivers.reduce(
+      (acc, d) => {
+        const s = attendanceSummary?.byDriver[d.id];
+        if (!s) return acc;
+        acc.records += s.records;
+        acc.totalOrders += s.totalOrders;
+        acc.ratingSum += s.ratingSum;
+        acc.totalHours += s.totalHours;
+        if (s.active) acc.activeDrivers += 1;
+        return acc;
+      },
+      { records: 0, totalOrders: 0, ratingSum: 0, totalHours: 0, activeDrivers: 0 }
     );
-    const totalOrders = categoryFilteredRecords.reduce((s, r) => s + (r.ordersDelivered ?? 0), 0);
-    const avgRating =
-      categoryFilteredRecords.length > 0
-        ? categoryFilteredRecords.reduce((s, r) => s + r.rating, 0) / categoryFilteredRecords.length
-        : 0;
-    const totalHours = categoryFilteredRecords.reduce(
-      (s, r) => s + calcHours(r.clockIn, r.clockOut),
-      0
-    );
+    const activeDrivers = totals.activeDrivers;
+    const totalOrders = totals.totalOrders;
+    const avgRating = totals.records > 0 ? totals.ratingSum / totals.records : 0;
+    const totalHours = totals.totalHours;
     const totalCapacity = isGarageManager && user?.garageId
       ? garageList.find(g => g.id === user.garageId)?.capacity ?? 0
       : garageList.reduce((s, g) => s + g.capacity, 0);
@@ -284,7 +335,7 @@ export function CpDashboard() {
     return {
       totalUsers: isGarageManager ? 1 : users.length, // Garage manager sees only themselves
       totalDrivers: categoryFilteredDrivers.length,
-      activeDrivers: activeDrivers.length,
+      activeDrivers,
       totalGarages: isGarageManager ? 1 : garageList.length, // Garage manager sees only their garage
       totalCapacity,
       totalBikes: filteredBikes.length,
@@ -293,34 +344,29 @@ export function CpDashboard() {
       totalOrders,
       avgRating: avgRating.toFixed(1),
       totalHours: fmtHours(totalHours),
-      totalSessions: categoryFilteredRecords.length,
+      totalSessions: totals.records,
       roleCount: isGarageManager ? { garage: 1 } : roleCount, // Garage manager sees only garage role
     };
-  }, [users, garageList, filteredBikes, categoryFilteredDrivers, categoryFilteredRecords, isGarageManager, user?.garageId]);
+  }, [users, garageList, filteredBikes, categoryFilteredDrivers, attendanceSummary, isGarageManager, user?.garageId]);
 
   /* ── per-driver attendance summary ── */
   const driverSummaries = useMemo(() => {
     return categoryFilteredDrivers
       .map((d) => {
-        const dRecords = categoryFilteredRecords
-          .filter((r) => r.driverId === d.id)
-          .sort((a, b) => new Date(b.clockIn).getTime() - new Date(a.clockIn).getTime());
-        const totalOrders = dRecords.reduce((s, r) => s + r.ordersDelivered, 0);
-        const avgRating =
-          dRecords.length > 0
-            ? dRecords.reduce((s, r) => s + r.rating, 0) / dRecords.length
-            : 0;
-        const totalHours = dRecords.reduce(
-          (s, r) => s + calcHours(r.clockIn, r.clockOut),
-          0
-        );
-        const sessions = dRecords.filter((r) => r.clockOut).length;
-        const isActive = dRecords.some((r) => r.clockIn && !r.clockOut);
+        const s = attendanceSummary?.byDriver[d.id];
         const assignedBike = d.bikeId ? filteredBikes.find((b) => b.id === d.bikeId) : undefined;
-        return { ...d, dRecords, totalOrders, avgRating, totalHours, sessions, isActive, assignedBike };
+        return {
+          ...d,
+          totalOrders: s?.totalOrders ?? 0,
+          avgRating: s?.avgRating ?? 0,
+          totalHours: s?.totalHours ?? 0,
+          sessions: s?.sessions ?? 0,
+          isActive: s?.active ?? false,
+          assignedBike,
+        };
       })
       .sort((a, b) => b.totalOrders - a.totalOrders);
-  }, [categoryFilteredDrivers, categoryFilteredRecords, filteredBikes]);
+  }, [categoryFilteredDrivers, attendanceSummary, filteredBikes]);
 
   return (
     <div className="space-y-6">
@@ -625,13 +671,11 @@ export function CpDashboard() {
           {/* ── Live Activity Feed ── */}
           <div className="glass-panel rounded-2xl p-5 ring-1 ring-white/60 shadow-lg shadow-surface-900/5">
             <div className="mb-4 flex items-center justify-between border-b border-surface-100 pb-3">
-              <SectionTitle icon={Activity} title="Live Activity" badge={categoryFilteredRecords.filter(r => !r.clockOut && Date.now() - new Date(r.clockIn).getTime() < 7 * 86400000).length} />
+              <SectionTitle icon={Activity} title="Live Activity" badge={activeShiftRecords.length} />
               <span className="text-xs text-slate-400">Currently on shift (last 7 days)</span>
             </div>
             <div className="space-y-2.5">
-              {categoryFilteredRecords
-                .filter(r => !r.clockOut && Date.now() - new Date(r.clockIn).getTime() < 7 * 86400000)
-                .sort((a, b) => new Date(a.clockIn).getTime() - new Date(b.clockIn).getTime())
+              {activeShiftRecords
                 .map((r) => {
                   const driver = categoryFilteredDrivers.find((d) => d.id === r.driverId);
                   const hours = calcHours(r.clockIn, r.clockOut);
@@ -677,7 +721,7 @@ export function CpDashboard() {
                     </div>
                   );
                 })}
-              {categoryFilteredRecords.filter(r => !r.clockOut && Date.now() - new Date(r.clockIn).getTime() < 7 * 86400000).length === 0 && (
+              {activeShiftRecords.length === 0 && (
                 <div className="text-center py-8">
                   <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-100 mx-auto mb-3">
                     <UserX className="h-6 w-6 text-slate-400" />
@@ -692,13 +736,11 @@ export function CpDashboard() {
           {/* ── Attendance Log ── */}
           <div className="glass-panel rounded-2xl p-5 ring-1 ring-white/60 shadow-lg shadow-surface-900/5">
             <div className="mb-4 flex items-center justify-between border-b border-surface-100 pb-3">
-              <SectionTitle icon={BarChart3} title="Attendance Log" badge={categoryFilteredRecords.filter(r => r.clockOut && Date.now() - new Date(r.clockIn).getTime() < 7 * 86400000).length} />
+              <SectionTitle icon={BarChart3} title="Attendance Log" badge={completedLast7DaysCount} />
               <span className="text-xs text-slate-400">Last 7 days</span>
             </div>
             <div className="space-y-2.5">
-              {[...categoryFilteredRecords]
-                .filter(r => r.clockOut && Date.now() - new Date(r.clockIn).getTime() < 7 * 86400000)
-                .sort((a, b) => new Date(b.clockIn).getTime() - new Date(a.clockIn).getTime())
+              {recentCompletedRecords
                 .slice(0, 8)
                 .map((r) => {
                   const driver = categoryFilteredDrivers.find((d) => d.id === r.driverId);
@@ -742,7 +784,7 @@ export function CpDashboard() {
                     </div>
                   );
                 })}
-              {categoryFilteredRecords.filter(r => r.clockOut && Date.now() - new Date(r.clockIn).getTime() < 7 * 86400000).length === 0 && (
+              {completedLast7DaysCount === 0 && (
                 <div className="text-center py-8">
                   <p className="text-sm font-medium text-slate-500">No completed sessions yet</p>
                 </div>

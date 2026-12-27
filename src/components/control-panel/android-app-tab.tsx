@@ -19,7 +19,7 @@ const GUIDE_URL = `/${GUIDE_FILENAME}`;
 
 const APP_FACTS = [
   { label: "Version", value: "1.0.0" },
-  { label: "Size", value: "≈ 21 MB" },
+  { label: "Size", value: "≈ 2.6 MB" },
   { label: "Requirement", value: "Android 8.0 or later" },
   { label: "File type", value: "APK — direct install" },
 ];

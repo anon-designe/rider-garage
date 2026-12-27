@@ -9,8 +9,7 @@ import {
   useMemo,
   type ReactNode,
 } from "react";
-import { ref, onValue } from "firebase/database";
-import { db } from "@/lib/firebase";
+import { ref, onValue, db } from "@/lib/rtdb";
 import {
   addAttendanceRecord,
   updateAttendanceRecord,

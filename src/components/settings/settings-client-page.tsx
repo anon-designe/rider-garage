@@ -5,7 +5,7 @@ import { SettingsProvider } from "@/contexts/settings-context";
 import { useDrivers } from "@/contexts/drivers-context";
 import { useBikes } from "@/contexts/bikes-context";
 import { useUsers, useGarages } from "@/contexts/control-panel-context";
-import { useAttendance } from "@/contexts/attendance-context";
+import { addAttendanceRecord } from "@/lib/attendance-mutations";
 import { SettingsSection } from "./settings-section";
 import { BrowserNotificationsSection } from "./browser-notifications-section";
 import { AccountSettingsSection } from "./account-settings-section";
@@ -17,7 +17,6 @@ export function SettingsClientPage() {
   const { addBike } = useBikes();
   const { addUser } = useUsers();
   const { addGarage } = useGarages();
-  const { addRecord } = useAttendance();
 
   const handleImport = useCallback(
     async (data: Partial<SiteData>) => {
@@ -34,10 +33,10 @@ export function SettingsClientPage() {
         await addBike(rest, id || undefined);
       }
       for (const { id, ...rest } of data.attendance ?? []) {
-        await addRecord(rest, id || undefined);
+        await addAttendanceRecord(rest, id || undefined);
       }
     },
-    [addDriver, addBike, addUser, addGarage, addRecord]
+    [addDriver, addBike, addUser, addGarage]
   );
 
   return (

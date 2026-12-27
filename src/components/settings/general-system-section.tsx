@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { useDrivers } from "@/contexts/drivers-context";
 import { useBikes } from "@/contexts/bikes-context";
 import { useUsers, useGarages, useDeliveryCategories } from "@/contexts/control-panel-context";
-import { useAttendance } from "@/contexts/attendance-context";
+import { useAttendanceSummary } from "@/hooks/use-attendance-summary";
 
 const APP_VERSION = "1.4.2";
 
@@ -38,7 +38,7 @@ export function GeneralSystemSection() {
   const { bikes } = useBikes();
   const { users } = useUsers();
   const { garages } = useGarages();
-  const { records: attendance } = useAttendance();
+  const { summary: attendanceSummary } = useAttendanceSummary();
   const { deliveryCategories } = useDeliveryCategories();
 
   return (
@@ -89,7 +89,7 @@ export function GeneralSystemSection() {
         <StatTile
           icon={ClipboardList}
           label="Attendance records"
-          value={attendance.length}
+          value={attendanceSummary?.totalRecords ?? 0}
           tone="bg-emerald-50 text-emerald-600"
         />
         <StatTile

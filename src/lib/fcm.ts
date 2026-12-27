@@ -1,6 +1,6 @@
 import { getToken, deleteToken, onMessage, isSupported, type Messaging } from "firebase/messaging";
-import { ref, remove, set } from "firebase/database";
-import { app, db } from "@/lib/firebase";
+import { ref, remove, set, db } from "@/lib/rtdb";
+import { app } from "@/lib/firebase";
 import { getFirebaseVapidKey } from "@/lib/firebase-config";
 import type { RoleId } from "@/types/user";
 

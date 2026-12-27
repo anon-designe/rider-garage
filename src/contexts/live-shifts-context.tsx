@@ -9,8 +9,7 @@ import {
   useCallback,
   type ReactNode,
 } from "react";
-import { ref, onValue, query, orderByChild, equalTo, get } from "firebase/database";
-import { db } from "@/lib/firebase";
+import { ref, onValue, query, orderByChild, equalTo, get, db } from "@/lib/rtdb";
 import type { AttendanceRecord } from "@/types/attendance";
 
 type LiveShiftsContextValue = {

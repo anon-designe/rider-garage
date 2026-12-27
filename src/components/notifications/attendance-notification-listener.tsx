@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { ref, onValue } from "firebase/database";
-import { db } from "@/lib/firebase";
+import { ref, onValue, query, orderByChild, limitToLast, db } from "@/lib/rtdb";
 import { useDrivers } from "@/contexts/drivers-context";
 import { useAuth } from "@/contexts/auth-context";
 import { useToast } from "@/components/ui/toast";
@@ -58,7 +57,13 @@ export function AttendanceNotificationListener() {
   }, [addNotification]);
 
   useEffect(() => {
-    const attRef = ref(db, "attendance");
+    // Only watch the most recent records instead of streaming the entire
+    // attendance history to every browser tab.
+    const attRef = query(
+      ref(db, "attendance"),
+      orderByChild("clockIn"),
+      limitToLast(200),
+    );
 
     const unsub = onValue(attRef, (snap) => {
       const data = snap.val() as Record<string, Omit<AttendanceRecord, "id">> | null;

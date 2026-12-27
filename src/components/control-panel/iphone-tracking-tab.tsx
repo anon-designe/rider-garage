@@ -14,8 +14,7 @@ import {
   Smartphone,
   Trash2,
 } from "lucide-react";
-import { db } from "@/lib/firebase";
-import { onValue, ref as dbRef, remove, set } from "firebase/database";
+import { db, onValue, ref as dbRef, remove, set } from "@/lib/rtdb";
 import { useDrivers } from "@/contexts/drivers-context";
 import { useToast } from "@/components/ui/toast";
 import { Modal } from "@/components/ui/modal";
