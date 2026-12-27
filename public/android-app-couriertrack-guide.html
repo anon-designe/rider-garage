@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CourierTrack Android App Guide — Rider Garage</title>
+  <style>
+    :root {
+      --brand: #0f766e;
+      --brand-dark: #115e59;
+      --brand-soft: #ccfbf1;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --warn-bg: #fff7ed;
+      --warn-line: #fdba74;
+      --warn-ink: #9a3412;
+      --ok-bg: #ecfdf5;
+      --ok-line: #6ee7b7;
+      --ok-ink: #065f46;
+      --bad-bg: #fef2f2;
+      --bad-line: #fca5a5;
+      --bad-ink: #991b1b;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      line-height: 1.9;
+      font-size: 16px;
+    }
+
+    .page {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 24px 16px 64px;
+    }
+
+    header.hero {
+      background: linear-gradient(135deg, #065f46, var(--brand-dark) 55%, var(--brand));
+      color: #fff;
+      border-radius: 22px;
+      padding: 30px 28px;
+      box-shadow: 0 18px 40px -20px rgba(15, 118, 110, 0.65);
+    }
+
+    .hero .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .hero h1 {
+      margin: 14px 0 8px;
+      font-size: clamp(26px, 4.5vw, 36px);
+      line-height: 1.35;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 680px;
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 15.5px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .btn-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      color: var(--brand-dark);
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 15px;
+      border-radius: 14px;
+      padding: 11px 22px;
+      box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.5);
+      transition: transform 0.15s ease;
+    }
+
+    .btn-download:hover { transform: translateY(-1px); }
+
+    .hero-actions .meta {
+      display: inline-flex;
+      align-items: center;
+      padding: 11px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.1);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .facts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .fact {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .fact span {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 500;
+      opacity: 0.82;
+      margin-bottom: 2px;
+    }
+
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 22px 24px;
+      margin-top: 18px;
+      box-shadow: 0 10px 25px -22px rgba(15, 23, 42, 0.35);
+    }
+
+    h2 {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 12px;
+      font-size: 20px;
+      color: var(--ink);
+    }
+
+    h2 .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--brand-soft);
+      color: var(--brand-dark);
+      font-size: 15px;
+      font-weight: 800;
+      flex: none;
+    }
+
+    p { margin: 8px 0; }
+    ul, ol { margin: 8px 0; padding-inline-start: 22px; }
+    li { margin: 5px 0; }
+
+    code {
+      direction: ltr;
+      display: inline-block;
+      unicode-bidi: embed;
+      font-family: Consolas, "Cascadia Mono", Menlo, monospace;
+      font-size: 13.5px;
+      background: #f1f5f9;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 1px 7px;
+      color: #0f172a;
+    }
+
+    pre {
+      direction: ltr;
+      text-align: left;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 12px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: Consolas, "Cascadia Mono", Menlo, monospace;
+      font-size: 13.5px;
+      line-height: 1.7;
+    }
+
+    pre .hint { color: #94a3b8; }
+
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 14px 0 4px;
+    }
+
+    .flow .node {
+      flex: 1 1 150px;
+      text-align: center;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 10px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .flow .node small {
+      display: block;
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 500;
+      margin-top: 2px;
+    }
+
+    .flow .arrow {
+      color: var(--brand);
+      font-size: 20px;
+      font-weight: 800;
+      flex: none;
+    }
+
+    .callout {
+      border-radius: 14px;
+      padding: 13px 16px;
+      margin: 14px 0;
+      border: 1px solid;
+      font-size: 14.5px;
+    }
+
+    .callout strong { display: block; margin-bottom: 2px; }
+    .callout.warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
+    .callout.ok { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok-ink); }
+    .callout.bad { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad-ink); }
+    .callout.info { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+
+    .step {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin: 14px 0;
+      background: #fff;
+    }
+
+    .step-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--brand);
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      flex: none;
+    }
+
+    .step-title {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .step-time {
+      margin-inline-start: auto;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--brand-dark);
+      background: var(--brand-soft);
+      border-radius: 999px;
+      padding: 2px 10px;
+      white-space: nowrap;
+    }
+
+    .path {
+      display: inline-block;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 2px 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 14px;
+      overflow: hidden;
+      border-radius: 12px;
+    }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f8fafc;
+      font-weight: 800;
+      color: #334155;
+      white-space: nowrap;
+    }
+
+    tr:nth-child(even) td { background: #fcfdfe; }
+
+    details {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin: 10px 0;
+      background: #fff;
+    }
+
+    details summary {
+      cursor: pointer;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    details p { margin: 8px 0 0; color: var(--muted); }
+
+    .checklist { list-style: none; padding: 0; margin: 8px 0 0; }
+    .checklist li {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 6px 0;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+    .checklist li:last-child { border-bottom: none; }
+    .checklist .box {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      margin-top: 5px;
+      border: 2px solid var(--brand);
+      border-radius: 5px;
+      background: #fff;
+    }
+
+    .admin {
+      border-top: 4px solid var(--brand);
+    }
+
+    .footer {
+      text-align: center;
+      color: #64748b;
+      font-size: 12.5px;
+      margin-top: 24px;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 18px;
+    }
+
+    .print-btn {
+      appearance: none;
+      border: 1px solid var(--brand);
+      background: #fff;
+      color: var(--brand-dark);
+      font: inherit;
+      font-weight: 800;
+      font-size: 14px;
+      border-radius: 12px;
+      padding: 9px 18px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .print-btn:hover { background: var(--brand); color: #fff; }
+
+    @media print {
+      body { background: #fff; font-size: 13px; }
+      .page { max-width: 100%; padding: 0; }
+      .toolbar { display: none; }
+      header.hero { box-shadow: none; border-radius: 12px; }
+      section, .step { box-shadow: none; break-inside: avoid; }
+      .flow .node { break-inside: avoid; }
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="badge">Rider Garage — User Guide</div>
+      <h1>CourierTrack Android App Installation &amp; Usage Guide</h1>
+      <p>
+        A step-by-step guide to installing the CourierTrack app on an Android phone and enabling automatic
+        tracking for Wolt/eFood work, with your location shown on the Rider Garage map.
+      </p>
+      <div class="hero-actions">
+        <a class="btn-download" href="/downloads/CourierTrack-android.apk" download="CourierTrack-android.apk">
+          ⬇ Download Android App (APK)
+        </a>
+        <span class="meta">Size ≈ 21 MB · Version 1.0.0</span>
+      </div>
+      <div class="facts">
+        <div class="fact"><span>Estimated time</span>5 to 10 minutes</div>
+        <div class="fact"><span>Requirements</span>Android 8.0 or later + internet + GPS</div>
+        <div class="fact"><span>Installation</span>Once only</div>
+        <div class="fact"><span>Operation</span>Automatic while working on Wolt/eFood</div>
+      </div>
+    </header>
+
+    <section>
+      <h2>How does the app work?</h2>
+      <p>
+        The <strong>CourierTrack</strong> app runs in the background on the Android phone and only checks
+        whether the <strong>Wolt</strong> or <strong>eFood</strong> app is in use or has an ongoing work
+        notification, then starts sending your location to the Rider Garage server automatically. When the
+        shift ends, sending stops by itself.
+      </p>
+      <div class="flow" aria-label="Data flow">
+        <div class="node">Wolt / eFood App<small>on the phone</small></div>
+        <div class="arrow">→</div>
+        <div class="node">CourierTrack<small>detects work and sends location</small></div>
+        <div class="arrow">→</div>
+        <div class="node">Rider Garage Server<small>receives and stores the points</small></div>
+        <div class="arrow">→</div>
+        <div class="node">Rider Garage Map<small>your live location for the admin</small></div>
+      </div>
+      <div class="callout ok">
+        <strong>Always visible and transparent tracking</strong>
+        While tracking, a <strong>persistent notification</strong> appears in the phone's notification bar
+        showing that tracking is active. There is no hidden tracking, and the content of Wolt/eFood
+        notifications is never read or stored — only the presence of the notification.
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">1</span> Download the App File (APK)</h2>
+      <ul class="checklist">
+        <li><span class="box"></span><span>Open this page on the <strong>Android</strong> phone itself (not on a computer).</span></li>
+        <li><span class="box"></span><span>Tap the <strong>“Download Android App (APK)”</strong> button at the top of the page.</span></li>
+        <li><span class="box"></span><span>Wait for the download to finish (the file will appear in the <code>Downloads</code> folder as <code>CourierTrack-android.apk</code>).</span></li>
+      </ul>
+      <div class="callout info">
+        <strong>Why might the browser show a warning?</strong>
+        Because the app is distributed directly by the company to team devices and not through the Google Play
+        Store. If a message like “This type of file may be harmful” appears, choose <strong>“Download anyway”</strong>.
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">2</span> Installation and Setup Steps</h2>
+
+      <div class="step">
+        <div class="step-head">
+          <span class="step-num">1</span>
+          <span class="step-title">Open the APK file and allow installation from an unknown source</span>
+          <span class="step-time">1 minute</span>
+        </div>
+        <p>
+          Open <span class="path">Notifications → the downloaded file</span> or open the <strong>Files</strong>
+          app, go to the <code>Downloads</code> folder and tap <code>CourierTrack-android.apk</code>.
+        </p>
+        <p>On the first attempt, a message will ask to allow installation from this source:</p>
+        <ol>
+          <li>Tap <strong>“Settings”</strong> in the message.</li>
+          <li>Enable the <strong>“Allow from this source”</strong> option.</li>
+          <li>Go back and tap <strong>“Install”</strong>.</li>
+        </ol>
+        <div class="callout info">
+          <strong>If the message does not appear automatically</strong>
+          Manually go to: <span class="path">Settings → Apps → Special access → Install unknown apps</span>,
+          then select the browser or file manager you opened the file from and enable the permission.
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-head">
+          <span class="step-num">2</span>
+          <span class="step-title">Open the app and pair automatically with your account</span>
+          <span class="step-time">1 minute</span>
+        </div>
+        <p>
+          When installation finishes, tap <strong>“Open”</strong>. On first launch, the app identifies the device
+          and pairs <strong>automatically</strong> with your driver profile in Rider Garage — with no email or
+          password required.
+        </p>
+        <ul>
+          <li>If a screen asks for an <strong>App ID</strong> (rare case): enter your App ID found in your
+            profile on the Rider Garage panel and continue, or ask the administrator.</li>
+          <li>Make sure your name appears correctly at the top of the <strong>Dashboard</strong> tab inside the app.</li>
+        </ul>
+      </div>
+
+      <div class="step">
+        <div class="step-head">
+          <span class="step-num">3</span>
+          <span class="step-title">Grant the required permissions (most important)</span>
+          <span class="step-time">3 minutes</span>
+        </div>
+        <p>
+          In the <strong>Dashboard</strong>, the app shows a checklist with buttons that take you directly to
+          the required settings screen. Complete all of the following:
+        </p>
+        <ol>
+          <li>
+            <strong>Location:</strong> allow location access, preferably choosing
+            <strong>“Allow all the time”</strong> with <strong>Precise</strong> location enabled, and turn on
+            <strong>GPS</strong> from the quick settings bar.
+          </li>
+          <li>
+            <strong>Notifications:</strong> tap “Allow” (required on Android 13 and later) so the persistent
+            tracking notification can appear.
+          </li>
+          <li>
+            <strong>Notification access:</strong> enable the <strong>CourierTrack</strong> permission on the
+            “Notification access” screen. It is used only to detect an ongoing work notification from
+            Wolt/eFood (content is never read).
+          </li>
+          <li>
+            <strong>Usage access:</strong> enable the <strong>CourierTrack</strong> permission on the
+            “Usage access” screen. It is used only to detect that the Wolt/eFood app is open in front of you.
+          </li>
+          <li>
+            <strong>Battery optimization:</strong> set the app to <strong>“Unrestricted”</strong> and turn off
+            battery optimization for it so the system does not stop it while working. On Xiaomi / Huawei /
+            Oppo / Vivo / Samsung phones, also enable <strong>“Autostart”</strong> if available.
+          </li>
+        </ol>
+        <div class="callout warn">
+          <strong>Without these permissions, automatic tracking will not work</strong>
+          Especially Usage access and Notification access. Make sure they are all enabled once, and then they
+          will work automatically from then on.
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-head">
+          <span class="step-num">4</span>
+          <span class="step-title">Start Work — Automatic Tracking</span>
+          <span class="step-time">Continuous</span>
+        </div>
+        <p>
+          After completing the permissions, the app remains in <strong>Standby</strong>: it waits for a work
+          signal from Wolt/eFood without reading location. When you open Wolt or eFood and start working:
+        </p>
+        <ul>
+          <li>Tracking starts <strong>automatically</strong> and a “Tracking active” message appears in the
+            notifications along with the session duration.</li>
+          <li>Your point appears on the Rider Garage map and your location updates automatically (every 5 seconds by default).</li>
+          <li>When you stop working and close Wolt/eFood, tracking ends automatically after about 3 minutes
+            (grace period), and any remaining points are sent before closing.</li>
+          <li>Reopen the app once only after each <strong>phone restart</strong> or system update.</li>
+        </ul>
+        <div class="callout info">
+          <strong>Manual mode accounts</strong>
+          Some accounts (not automatically linked to an App ID) use the <strong>START SESSION</strong> button
+          to start and <strong>END SESSION</strong> to finish from the Active Tracking screen, with a consent
+          screen for each session. If your account is of this type, press START when beginning work and END when finishing.
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-head">
+          <span class="step-num">5</span>
+          <span class="step-title">Verify Everything Is Working</span>
+          <span class="step-time">1 minute</span>
+        </div>
+        <p>From the <strong>Dashboard</strong> tab inside the app, check that:</p>
+        <ul>
+          <li><strong>Your name and driver ID</strong> appear correctly.</li>
+          <li><strong>Tracking status:</strong> “Standby” at first, then “Active” when work starts.</li>
+          <li><strong>GPS signal quality</strong> and <strong>internet status</strong> are green.</li>
+          <li><strong>Last successful send</strong> updates while working, and the <strong>queue</strong> is zero or small.</li>
+          <li>After tracking starts: ask the administrator to confirm you appear on the map.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">3</span> Quick Checklist Before Starting a Shift</h2>
+      <ul class="checklist">
+        <li><span class="box"></span><span>The app is installed and running, and my name is correct in Dashboard.</span></li>
+        <li><span class="box"></span><span>Location permission enabled + Precise location + GPS.</span></li>
+        <li><span class="box"></span><span>Notifications permission enabled (Android 13+).</span></li>
+        <li><span class="box"></span><span>Notification access permission enabled for CourierTrack.</span></li>
+        <li><span class="box"></span><span>Usage access permission enabled for CourierTrack.</span></li>
+        <li><span class="box"></span><span>Battery optimization disabled / unrestricted for the app.</span></li>
+        <li><span class="box"></span><span>Internet works, and the app is still installed and has not been force-stopped.</span></li>
+      </ul>
+    </section>
+
+    <section>
+      <h2><span class="num">4</span> Troubleshooting Common Issues</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Issue</th>
+            <th>Likely Cause</th>
+            <th>Solution</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Tracking does not start automatically when opening Wolt/eFood</td>
+            <td>Usage access or Notification access is not enabled, or the system stopped the app to save battery.</td>
+            <td>Check all permissions in Dashboard, set the app to “Unrestricted”, and open CourierTrack once after restarting the phone. If the issue persists, the Wolt/eFood package identifier may differ in your region — report it to the administrator.</td>
+          </tr>
+          <tr>
+            <td>My location does not appear on the map</td>
+            <td>No internet, weak GPS, location permission denied, or tracking is not active.</td>
+            <td>Check internet, GPS and location permission, then open the app and check “Last successful send” in Dashboard.</td>
+          </tr>
+          <tr>
+            <td>The app drains the battery quickly</td>
+            <td>Continuous tracking uses GPS every few seconds while working.</td>
+            <td>This is normal during a shift. Disable battery optimization for the app, and do not open unnecessary navigation apps. The administrator can adjust the send interval in Settings.</td>
+          </tr>
+          <tr>
+            <td>No persistent notification while tracking</td>
+            <td>Notifications permission is not enabled or the app's notifications have been hidden.</td>
+            <td>Settings → Apps → CourierTrack → Notifications → enable and allow notifications.</td>
+          </tr>
+          <tr>
+            <td>Installation failed (App not installed)</td>
+            <td>Another version with the same package exists, insufficient storage, or a corrupted file.</td>
+            <td>Uninstall the old version of CourierTrack, reinstall, make sure there is enough storage, and download the file again if it is incomplete.</td>
+          </tr>
+          <tr>
+            <td>“No driver found” message or automatic pairing failed</td>
+            <td>The driver profile does not exist in the Rider Garage list or the App ID is incorrect.</td>
+            <td>Check with the administrator to confirm your name is on the Drivers page and linked to the correct App ID.</td>
+          </tr>
+          <tr>
+            <td>Locations are delayed after an internet outage</td>
+            <td>Points are stored locally and sent when the connection returns.</td>
+            <td>Do nothing; pending points will be sent automatically and in order when the internet returns.</td>
+          </tr>
+          <tr>
+            <td>Is tracking active when I am not working?</td>
+            <td>Tracking works only when Wolt/eFood work is detected or a session is started.</td>
+            <td>If you suspect this, check with the administrator; the app never hides tracking — the persistent notification appears whenever tracking is active.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Frequently Asked Questions</h2>
+      <details open>
+        <summary>Does this app work on iPhone?</summary>
+        <p>
+          No. CourierTrack is for Android only. For iPhones, use the OwnTracks app from the App Store with a
+          private link from the administrator — see the “iPhone Tracking via OwnTracks” guide.
+        </p>
+      </details>
+      <details>
+        <summary>Do I need Google Play or a Gmail account?</summary>
+        <p>No. The file is installed directly from the link and does not need the Play Store or any account.</p>
+      </details>
+      <details>
+        <summary>Do I have to keep the app open in front of me while working?</summary>
+        <p>
+          No. You can use Wolt/eFood freely; the app runs in the background with a persistent notification
+          visible. Just do not press “Force stop” in the app settings.
+        </p>
+      </details>
+      <details>
+        <summary>Do I have to open the app every day?</summary>
+        <p>
+          No, after the first setup and automatic sync, it starts and stops on its own. It is only recommended
+          to open it once after each phone restart or system update.
+        </p>
+      </details>
+      <details>
+        <summary>What data does the app send?</summary>
+        <p>
+          Your location (coordinates, accuracy, speed and heading when available) and the point's timestamp
+          only during a tracking session. It does not read your notification content and does not send your
+          messages or photos.
+        </p>
+      </details>
+      <details>
+        <summary>How do I update the app?</summary>
+        <p>
+          Download the latest APK file from the control panel (same download button) and install it over the
+          old version — do not delete the old one first so your settings are kept. If installation over the old
+          version is refused, uninstall it and then install the new one.
+        </p>
+      </details>
+      <details>
+        <summary>I want to stop tracking completely (log out)</summary>
+        <p>
+          Inside the app: <span class="path">Settings → Logout</span>. Automatic tracking will stop, any active
+          session will end, and login data will be cleared. To reactivate, log in/pair again.
+        </p>
+      </details>
+    </section>
+
+    <section class="admin">
+      <h2>Admin Appendix</h2>
+      <ul>
+        <li>Published installation file: <code>public/downloads/CourierTrack-android.apk</code> (debug build
+          package <code>com.couriertrack.app.debug</code>, version <code>1.0.0-debug</code>, <code>minSdk 26</code>).</li>
+        <li>To update the app: replace the file with the same name after building, then push the change to
+          <code>main</code> (Vercel automatically deploys the new file).</li>
+        <li>Source, build and testing: <code>couriertrack/README.md</code> and <code>couriertrack/docs/TESTING.md</code>.</li>
+        <li>Permanent download URL: <code>/downloads/CourierTrack-android.apk</code>.</li>
+      </ul>
+      <div class="toolbar">
+        <button type="button" class="print-btn" onclick="window.print()">Print / Save as PDF</button>
+      </div>
+    </section>
+
+    <div class="footer">
+      Rider Garage — CourierTrack Android App User Guide · You can print this page or save it as PDF using the print button.
+    </div>
+  </div>
+</body>
+</html>

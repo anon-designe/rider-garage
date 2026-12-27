@@ -20,8 +20,8 @@ export default function ControlPanelPage() {
               </AttendanceProvider>
             ) },
             { id: "users",     label: "Users",     content: <UsersSection /> },
-            { id: "iphone",    label: "تتبّع الآيفون", content: <IphoneTrackingTab /> },
-            { id: "android",   label: "تطبيق أندرويد", content: <AndroidAppTab /> },
+            { id: "iphone",    label: "iPhone Tracking", content: <IphoneTrackingTab /> },
+            { id: "android",   label: "Android App", content: <AndroidAppTab /> },
           ]}
         />
       </RouteGuard>

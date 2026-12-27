@@ -21,8 +21,8 @@ import { useToast } from "@/components/ui/toast";
 import { Modal } from "@/components/ui/modal";
 import { cn } from "@/lib/utils";
 
-const GUIDE_FILENAME = "دليل-تتبع-الآيفون-عبر-OwnTracks.html";
-const GUIDE_URL = `/${encodeURIComponent(GUIDE_FILENAME)}`;
+const GUIDE_FILENAME = "iphone-tracking-owntracks-guide.html";
+const GUIDE_URL = `/${GUIDE_FILENAME}`;
 const TRACKERS_PATH = "couriertrack/iosTrackers";
 
 type StoredTracker = {
@@ -137,7 +137,7 @@ export function IphoneTrackingTab() {
       },
       (error) => {
         setLoading(false);
-        setLoadError(error.message || "تعذّر تحميل قائمة الأجهزة");
+        setLoadError(error.message || "Could not load the devices list");
       },
     );
     return () => unsub();
@@ -145,7 +145,7 @@ export function IphoneTrackingTab() {
 
   async function handleCreate() {
     if (!driverId) {
-      toast("error", "اختر المندوب أولًا");
+      toast("error", "Select a driver first");
       return;
     }
     setCreating(true);
@@ -167,9 +167,9 @@ export function IphoneTrackingTab() {
         key,
       });
       setLabel("");
-      toast("success", "تم إنشاء رابط OwnTracks بنجاح");
+      toast("success", "OwnTracks link created successfully");
     } catch (error) {
-      toast("error", `فشل إنشاء الرابط: ${error instanceof Error ? error.message : String(error)}`);
+      toast("error", `Failed to create link: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
       setCreating(false);
     }
@@ -185,9 +185,9 @@ export function IphoneTrackingTab() {
         setCopiedGuide(true);
         window.setTimeout(() => setCopiedGuide(false), 2000);
       }
-      toast("success", "تم النسخ إلى الحافظة");
+      toast("success", "Copied to clipboard");
     } catch {
-      toast("error", "تعذّر النسخ تلقائيًا، انسخ الرابط يدويًا");
+      toast("error", "Could not copy automatically — please copy the link manually");
     }
   }
 
@@ -196,10 +196,10 @@ export function IphoneTrackingTab() {
     setRevoking(true);
     try {
       await remove(dbRef(db, `${TRACKERS_PATH}/${revokeTarget.key}`));
-      toast("success", "تم إبطال الرمز وإلغاء صلاحية الرابط");
+      toast("success", "Token revoked and link disabled");
       setRevokeTarget(null);
     } catch (error) {
-      toast("error", `فشل إبطال الرمز: ${error instanceof Error ? error.message : String(error)}`);
+      toast("error", `Failed to revoke token: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
       setRevoking(false);
     }
@@ -215,9 +215,9 @@ export function IphoneTrackingTab() {
               <Smartphone className="h-5 w-5" strokeWidth={1.8} />
             </span>
             <div>
-              <h2 className="text-base font-bold text-surface-900">إدارة أجهزة الآيفون (OwnTracks)</h2>
+              <h2 className="text-base font-bold text-surface-900">iPhone Devices (OwnTracks)</h2>
               <p className="text-xs text-slate-500">
-                أنشئ رابط تتبّع خاصًا لكل مندوب، ثم اربطه بتطبيق OwnTracks من App Store.
+                Create a private tracking link for each driver, then connect it to the OwnTracks app from the App Store.
               </p>
             </div>
           </div>
@@ -227,20 +227,20 @@ export function IphoneTrackingTab() {
             className="inline-flex items-center gap-1.5 self-start rounded-xl border border-surface-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 shadow-sm transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700"
           >
             {copiedGuide ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-            {copiedGuide ? "تم نسخ رابط الدليل" : "نسخ رابط الدليل"}
+            {copiedGuide ? "Guide link copied" : "Copy guide link"}
           </button>
         </div>
 
         {/* Create form */}
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
           <label className="block">
-            <span className="mb-1.5 block text-xs font-bold text-slate-500">المندوب</span>
+            <span className="mb-1.5 block text-xs font-bold text-slate-500">Driver</span>
             <select
               value={driverId}
               onChange={(event) => setDriverId(event.target.value)}
               className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2.5 text-sm font-medium text-surface-900 outline-none transition-all focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
             >
-              {drivers.length === 0 && <option value="">لا يوجد مندوبون</option>}
+              {drivers.length === 0 && <option value="">No drivers available</option>}
               {drivers.map((driver) => (
                 <option key={driver.id} value={driver.id}>
                   {driver.name} — {driver.id}
@@ -249,12 +249,12 @@ export function IphoneTrackingTab() {
             </select>
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-xs font-bold text-slate-500">اسم الجهاز (اختياري)</span>
+            <span className="mb-1.5 block text-xs font-bold text-slate-500">Device name (optional)</span>
             <input
               type="text"
               value={label}
               onChange={(event) => setLabel(event.target.value)}
-              placeholder="مثال: iPhone يوسف"
+              placeholder="e.g. Yusuf's iPhone"
               maxLength={60}
               className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2.5 text-sm text-surface-900 placeholder-slate-400 outline-none transition-all focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
             />
@@ -271,7 +271,7 @@ export function IphoneTrackingTab() {
               ) : (
                 <Plus className="h-4 w-4" />
               )}
-              إنشاء رابط
+              Create Link
             </button>
           </div>
         </div>
@@ -279,8 +279,9 @@ export function IphoneTrackingTab() {
         <p className="mt-3 flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-800 ring-1 ring-amber-200">
           <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
-            الرابط يُعرض <strong>مرة واحدة فقط</strong> بعد الإنشاء ولا يمكن استرجاعه لاحقًا لأن الخادم يحفظ
-            الهاش فقط. انسخه وأرسله للمندوب فورًا، ورابط كل مندوب سرّي مثل كلمة المرور.
+            The link is shown <strong>only once</strong> after creation and cannot be recovered later because the
+            server stores only its hash. Copy it and send it to the driver immediately; treat each driver&apos;s
+            link as secret as a password.
           </span>
         </p>
 
@@ -288,14 +289,14 @@ export function IphoneTrackingTab() {
         <div className="mt-5">
           <div className="mb-2 flex items-center justify-between">
             <h3 className="text-sm font-bold text-surface-900">
-              الأجهزة المسجّلة
+              Registered Devices
               <span className="ms-2 rounded-full bg-surface-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">
                 {trackers.length}
               </span>
             </h3>
             {loading && (
               <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
-                <RefreshCw className="h-3.5 w-3.5 animate-spin" /> جارٍ التحميل…
+                <RefreshCw className="h-3.5 w-3.5 animate-spin" /> Loading…
               </span>
             )}
           </div>
@@ -307,19 +308,19 @@ export function IphoneTrackingTab() {
             </div>
           ) : !loading && trackers.length === 0 ? (
             <div className="rounded-xl border border-dashed border-surface-200 bg-surface-50/60 px-4 py-6 text-center text-sm text-slate-500">
-              لا توجد أجهزة آيفون مسجّلة بعد. أنشئ أول رابط من النموذج أعلاه.
+              No iPhone devices registered yet. Create your first link using the form above.
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-right text-sm">
+              <table className="w-full min-w-[640px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-surface-200 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    <th className="px-3 py-2.5">المندوب</th>
-                    <th className="px-3 py-2.5">اسم الجهاز</th>
-                    <th className="px-3 py-2.5">أُنشئ في</th>
-                    <th className="px-3 py-2.5">آخر ظهور</th>
-                    <th className="px-3 py-2.5">آخر إرسال موقع</th>
-                    <th className="px-3 py-2.5">الحالة</th>
+                    <th className="px-3 py-2.5">Driver</th>
+                    <th className="px-3 py-2.5">Device Name</th>
+                    <th className="px-3 py-2.5">Created At</th>
+                    <th className="px-3 py-2.5">Last Seen</th>
+                    <th className="px-3 py-2.5">Last Location Report</th>
+                    <th className="px-3 py-2.5">Status</th>
                     <th className="px-3 py-2.5"></th>
                   </tr>
                 </thead>
@@ -367,7 +368,7 @@ export function IphoneTrackingTab() {
                                 online ? "bg-emerald-500" : tracker.lastSeenAtMs !== null ? "bg-slate-400" : "bg-amber-500",
                               )}
                             />
-                            {online ? "متصل حديثًا" : tracker.lastSeenAtMs !== null ? "غير نشط" : "بانتظار أول اتصال"}
+                            {online ? "Recently online" : tracker.lastSeenAtMs !== null ? "Inactive" : "Awaiting first connection"}
                           </span>
                         </td>
                         <td className="px-3 py-3">
@@ -377,7 +378,7 @@ export function IphoneTrackingTab() {
                             className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
-                            إبطال
+                            Revoke
                           </button>
                         </td>
                       </tr>
@@ -388,8 +389,8 @@ export function IphoneTrackingTab() {
             </div>
           )}
           <p className="mt-3 text-[11.5px] leading-relaxed text-slate-400">
-            ملاحظة: الرموز المنشأة سابقًا عبر سطر الأوامر (<code>npm run ios:token</code>) تظهر هنا أيضًا ويمكن
-            إبطالها من نفس الجدول.
+            Note: tokens created earlier via the command line (<code>npm run ios:token</code>) also appear here and
+            can be revoked from the same table.
           </p>
         </div>
       </section>
@@ -398,9 +399,9 @@ export function IphoneTrackingTab() {
       <section className="glass-panel rounded-2xl p-5 ring-1 ring-white/60 shadow-lg shadow-surface-900/5">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-base font-bold text-surface-900">دليل الاستخدام التعليمي (آيفون)</h2>
+            <h2 className="text-base font-bold text-surface-900">Usage Guide (iPhone)</h2>
             <p className="text-xs text-slate-500">
-              اشرح للمندوب الخطوات من خلال هذا الدليل، أو أرسل له رابطه أو حمّله واطبعه PDF.
+              Walk the driver through the steps using this guide, or send them the link or download it and print it as PDF.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -411,7 +412,7 @@ export function IphoneTrackingTab() {
               className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-brand-700"
             >
               <ExternalLink className="h-3.5 w-3.5" />
-              فتح الدليل في نافذة جديدة
+              Open Guide in New Tab
             </a>
             <a
               href={GUIDE_URL}
@@ -419,14 +420,14 @@ export function IphoneTrackingTab() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-surface-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 shadow-sm transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700"
             >
               <Download className="h-3.5 w-3.5" />
-              تحميل الملف
+              Download File
             </a>
           </div>
         </div>
         <div className="overflow-hidden rounded-xl border border-surface-200 bg-white">
           <iframe
             src={GUIDE_URL}
-            title="دليل تتبّع الآيفون عبر OwnTracks"
+            title="iPhone tracking via OwnTracks guide"
             className="h-[75vh] min-h-[520px] w-full"
             loading="lazy"
           />
@@ -437,7 +438,7 @@ export function IphoneTrackingTab() {
       <Modal
         open={created !== null}
         onClose={() => setCreated(null)}
-        title="رابط OwnTracks الخاص بالمندوب"
+        title="Driver's OwnTracks Link"
         maxWidth="max-w-xl"
       >
         {created && (
@@ -445,15 +446,15 @@ export function IphoneTrackingTab() {
             <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
               <KeyRound className="mt-0.5 h-4 w-4 shrink-0" />
               <div>
-                <p className="font-bold">تم إنشاء الرابط لـ {created.driverName}</p>
+                <p className="font-bold">Link created for {created.driverName}</p>
                 <p className="text-xs text-emerald-700">
-                  {created.label ? `اسم الجهاز: ${created.label}` : "بدون اسم جهاز"}
+                  {created.label ? `Device name: ${created.label}` : "No device name"}
                 </p>
               </div>
             </div>
 
             <div>
-              <p className="mb-1.5 text-xs font-bold text-slate-500">رابط OwnTracks (ضعه في خانة URL داخل التطبيق)</p>
+              <p className="mb-1.5 text-xs font-bold text-slate-500">OwnTracks link (paste it into the URL field inside the app)</p>
               <div className="flex items-stretch gap-2">
                 <input
                   type="text"
@@ -469,15 +470,15 @@ export function IphoneTrackingTab() {
                   className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 text-xs font-bold text-white transition-colors hover:bg-brand-700"
                 >
                   {copiedUrl === created.url ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                  {copiedUrl === created.url ? "تم النسخ" : "نسخ"}
+                  {copiedUrl === created.url ? "Copied" : "Copy"}
                 </button>
               </div>
             </div>
 
             <div className="rounded-xl bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-800 ring-1 ring-amber-200">
-              <strong className="block">مهم:</strong>
-              لن يظهر هذا الرابط مرة أخرى بعد إغلاق النافذة. أرسله للمندوب الآن، وذكّره بعدم مشاركته مع أي شخص.
-              إذا فُقد الرابط يمكنك إبطال هذا الجهاز وإنشاء رابط جديد.
+              <strong className="block">Important:</strong>
+              This link will not be shown again after you close this window. Send it to the driver now and remind
+              them not to share it with anyone. If the link is lost, revoke this device and create a new link.
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-surface-100 pt-4">
@@ -488,14 +489,14 @@ export function IphoneTrackingTab() {
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-700 hover:underline"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
-                فتح دليل الإعداد على الآيفون
+                Open iPhone setup guide
               </a>
               <button
                 type="button"
                 onClick={() => setCreated(null)}
                 className="rounded-xl bg-surface-900 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-surface-800"
               >
-                تم، إغلاق
+                Done, close
               </button>
             </div>
           </div>
@@ -506,7 +507,7 @@ export function IphoneTrackingTab() {
       <Modal
         open={revokeTarget !== null}
         onClose={() => (revoking ? undefined : setRevokeTarget(null))}
-        title="إبطال جهاز آيفون"
+        title="Revoke iPhone Device"
       >
         {revokeTarget && (
           <div className="space-y-4 p-5">
@@ -514,12 +515,12 @@ export function IphoneTrackingTab() {
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <div>
                 <p className="font-bold">
-                  إبطال جهاز {driverNameById.get(revokeTarget.driverId) || revokeTarget.driverId}
-                  {revokeTarget.label ? ` (${revokeTarget.label})` : ""}؟
+                  Revoke device {driverNameById.get(revokeTarget.driverId) || revokeTarget.driverId}
+                  {revokeTarget.label ? ` (${revokeTarget.label})` : ""}?
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-red-700">
-                  سيتوقف الرابط الحالي عن العمل فورًا ولن يستطيع التطبيق إرسال مواقع جديدة. يمكنك إنشاء رابط
-                  جديد في أي وقت.
+                  The current link will stop working immediately and the app will no longer be able to send new
+                  locations. You can create a new link at any time.
                 </p>
               </div>
             </div>
@@ -530,7 +531,7 @@ export function IphoneTrackingTab() {
                 disabled={revoking}
                 className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-surface-100 disabled:opacity-50"
               >
-                إلغاء
+                Cancel
               </button>
               <button
                 type="button"
@@ -539,7 +540,7 @@ export function IphoneTrackingTab() {
                 className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-red-700 disabled:opacity-50"
               >
                 {revoking ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-                تأكيد الإبطال
+                Confirm Revoke
               </button>
             </div>
           </div>
