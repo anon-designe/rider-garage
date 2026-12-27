@@ -2,9 +2,7 @@
 
 import { useState } from "react";
 import { X, AlertTriangle, Lock } from "lucide-react";
-import { useUsers } from "@/contexts/control-panel-context";
 import { useModalBehavior } from "@/hooks/use-modal";
-import { isHashedPassword, verifyPassword } from "@/lib/crypto";
 
 type ConfirmDeleteModalProps = {
   title: string;
@@ -15,29 +13,42 @@ type ConfirmDeleteModalProps = {
 
 export function ConfirmDeleteModal({ title, description, onConfirm, onCancel }: ConfirmDeleteModalProps) {
   useModalBehavior(true, onCancel);
-  const { users } = useUsers();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [checking, setChecking] = useState(false);
 
   async function handleConfirm() {
     if (checking) return;
-    const admin = users.find((u) => u.role === "admin");
-    if (!admin) {
-      setError("No admin account found.");
+    if (!password) {
+      setError("Please enter your password.");
       return;
     }
     setChecking(true);
     let valid = false;
     try {
-      valid = isHashedPassword(admin.password)
-        ? await verifyPassword(password, admin.password)
-        : password === admin.password;
+      const response = await fetch("/api/web-auth/verify-password", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      let data: { success?: boolean; message?: string } = {};
+      try {
+        data = (await response.json()) as typeof data;
+      } catch {
+        // Non-JSON response.
+      }
+      if (response.ok && data.success) {
+        valid = true;
+      } else {
+        setError(data.message || "Incorrect password.");
+      }
+    } catch {
+      setError("Cannot verify the password right now. Check your connection.");
     } finally {
       setChecking(false);
     }
     if (!valid) {
-      setError("Incorrect admin password.");
       setPassword("");
       return;
     }

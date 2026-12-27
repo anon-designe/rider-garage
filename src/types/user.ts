@@ -23,7 +23,8 @@ export type User = {
   id: string;
   name: string;
   username: string;
-  password: string;
+  /** Password hash — never exposed to the browser after login */
+  password?: string;
   email: string;
   phone: string;
   role: RoleId;

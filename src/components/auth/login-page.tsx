@@ -1,35 +1,106 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { Eye, EyeOff, AlertCircle } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
-import { useUsers } from "@/contexts/control-panel-context";
+
+type AuthMode = "loading" | "login" | "setup";
 
 /* ── Hexagon rows config ── */
 const HEX_ROWS = [12, 11, 12, 11, 12];
 
 export function LoginPage() {
   const { login } = useAuth();
-  const { users } = useUsers();
 
+  const [mode, setMode] = useState<AuthMode>("loading");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError]   = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // First-run setup: if the users node is empty, create the initial admin here.
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const response = await fetch("/api/web-auth/setup-status", { cache: "no-store" });
+        const data = (await response.json()) as { success?: boolean; needsSetup?: boolean };
+        if (active) setMode(data.success && data.needsSetup ? "setup" : "login");
+      } catch {
+        if (active) setMode("login");
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
+      if (loading || mode === "loading") return;
       setError(null);
       setLoading(true);
-      await new Promise((r) => setTimeout(r, 700));
-      const err = await login(username.trim(), password, users, rememberMe);
-      if (err) setError(err);
-      setLoading(false);
+      try {
+        if (mode === "setup") {
+          if (name.trim().length < 2) {
+            setError("Please enter your full name");
+            return;
+          }
+          if (!/^[a-zA-Z0-9._-]{3,32}$/.test(username.trim())) {
+            setError("Username must be 3–32 characters (letters, numbers, dot, dash, underscore)");
+            return;
+          }
+          if (password.length < 8) {
+            setError("Password must be at least 8 characters");
+            return;
+          }
+          if (password !== confirmPassword) {
+            setError("Passwords do not match");
+            return;
+          }
+          const response = await fetch("/api/web-auth/setup", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: name.trim(),
+              username: username.trim(),
+              email: email.trim(),
+              phone: phone.trim(),
+              password,
+            }),
+          });
+          let data: { success?: boolean; message?: string } = {};
+          try {
+            data = (await response.json()) as typeof data;
+          } catch {
+            // Ignore non-JSON response.
+          }
+          if (!response.ok || !data.success) {
+            setError(data.message || "Setup failed. Please try again.");
+            return;
+          }
+          const loginError = await login(username.trim(), password, true);
+          if (loginError) setError(loginError);
+          return;
+        }
+
+        const err = await login(username.trim(), password, rememberMe);
+        if (err) setError(err);
+      } catch {
+        setError("Cannot reach the server. Check your connection and try again.");
+      } finally {
+        setLoading(false);
+      }
     },
-    [username, password, login, users, rememberMe]
+    [username, password, login, rememberMe, mode, name, email, phone, confirmPassword, loading]
   );
 
   return (
@@ -154,6 +225,65 @@ export function LoginPage() {
             (e.currentTarget as HTMLFormElement).style.boxShadow = "0 0 0 1px #001f1f, 0 0 20px rgba(0,255,253,0.25), inset 0 1px 0 rgba(0,255,253,0.08)";
           }}
         >
+          {/* First-run admin setup fields */}
+          {mode === "setup" && (
+            <div
+              style={{
+                width: "85%",
+                margin: "0 auto 10px",
+                fontSize: "0.68rem",
+                letterSpacing: "0.12em",
+                color: "#00a4a2",
+                textAlign: "center",
+                lineHeight: 1.5,
+              }}
+            >
+              FIRST-TIME SETUP — CREATE THE ADMIN ACCOUNT
+              <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => { setName(e.target.value); setError(null); }}
+                  placeholder="FULL NAME"
+                  required
+                  autoComplete="name"
+                  className="rg-input"
+                  style={{
+                    background: "rgba(0,20,20,0.8)", border: "1px solid #1a4a4a", borderRadius: 10,
+                    color: "#aaa", fontFamily: "Cabin, helvetica, arial, sans-serif", fontSize: "0.8rem",
+                    letterSpacing: "0.1em", height: 40, padding: "0 14px", width: "100%", outline: "none",
+                  }}
+                />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => { setEmail(e.target.value); setError(null); }}
+                  placeholder="EMAIL (OPTIONAL)"
+                  autoComplete="email"
+                  className="rg-input"
+                  style={{
+                    background: "rgba(0,20,20,0.8)", border: "1px solid #1a4a4a", borderRadius: 10,
+                    color: "#aaa", fontFamily: "Cabin, helvetica, arial, sans-serif", fontSize: "0.8rem",
+                    letterSpacing: "0.1em", height: 40, padding: "0 14px", width: "100%", outline: "none",
+                  }}
+                />
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => { setPhone(e.target.value); setError(null); }}
+                  placeholder="PHONE (OPTIONAL)"
+                  autoComplete="tel"
+                  className="rg-input"
+                  style={{
+                    background: "rgba(0,20,20,0.8)", border: "1px solid #1a4a4a", borderRadius: 10,
+                    color: "#aaa", fontFamily: "Cabin, helvetica, arial, sans-serif", fontSize: "0.8rem",
+                    letterSpacing: "0.1em", height: 40, padding: "0 14px", width: "100%", outline: "none",
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
           {/* Username */}
           <div style={{ position: "relative", width: "85%", margin: "0 auto clamp(10px, 2vw, 14px)" }}>
             <span style={{
@@ -228,9 +358,9 @@ export function LoginPage() {
               type={showPass ? "text" : "password"}
               value={password}
               onChange={(e) => { setPassword(e.target.value); setError(null); }}
-              placeholder="PASSWORD"
+              placeholder={mode === "setup" ? "PASSWORD (MIN 8 CHARACTERS)" : "PASSWORD"}
               required
-              autoComplete="current-password"
+              autoComplete={mode === "setup" ? "new-password" : "current-password"}
               className="rg-input"
               style={{
                 background: "rgba(0,20,20,0.8)",
@@ -264,7 +394,29 @@ export function LoginPage() {
             </button>
           </div>
 
+          {/* Confirm password (setup only) */}
+          {mode === "setup" && (
+            <div style={{ position: "relative", width: "85%", margin: "0 auto 8px" }}>
+              <input
+                type={showPass ? "text" : "password"}
+                value={confirmPassword}
+                onChange={(e) => { setConfirmPassword(e.target.value); setError(null); }}
+                placeholder="CONFIRM PASSWORD"
+                required
+                autoComplete="new-password"
+                className="rg-input"
+                style={{
+                  background: "rgba(0,20,20,0.8)", border: "1px solid #1a4a4a", borderRadius: 10,
+                  color: "#aaa", display: "block", fontFamily: "Cabin, helvetica, arial, sans-serif",
+                  fontSize: "0.8rem", letterSpacing: "0.15em", height: 42, padding: "0 14px",
+                  width: "100%", outline: "none",
+                }}
+              />
+            </div>
+          )}
+
           {/* Remember me */}
+          {mode !== "setup" && (
           <div style={{ width: "100%", margin: "0 auto 8px" }}>
             <label
               style={{
@@ -291,6 +443,7 @@ export function LoginPage() {
               <span>Remember me</span>
             </label>
           </div>
+          )}
 
           {/* Error */}
           {error && (
@@ -370,7 +523,7 @@ export function LoginPage() {
                   }} />
                   AUTHENTICATING…
                 </>
-              ) : "◈  ACCESS SYSTEM"}
+              ) : mode === "setup" ? "◈  CREATE ACCOUNT" : "◈  ACCESS SYSTEM"}
             </button>
           </div>
         </form>

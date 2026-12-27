@@ -10,6 +10,7 @@ import {
 } from "react";
 import { ref, onValue, set, update, remove, get } from "firebase/database";
 import { db } from "@/lib/firebase";
+import { useAuth } from "@/contexts/auth-context";
 import type { Bike } from "@/types/bike";
 
 function stripUndefined<T extends object>(obj: T): Partial<T> {
@@ -43,10 +44,17 @@ type BikesContextValue = {
 const BikesContext = createContext<BikesContextValue | null>(null);
 
 export function BikesProvider({ children }: { children: ReactNode }) {
+  const { isAuthenticated } = useAuth();
   const [bikes, setBikes] = useState<Bike[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!isAuthenticated) {
+      setBikes([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
     const bikesRef = ref(db, "bikes");
     const unsub = onValue(bikesRef, (snap) => {
       const data = snap.val() as Record<string, Omit<Bike, "id">> | null;
@@ -54,14 +62,15 @@ export function BikesProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     });
     return () => unsub();
-  }, []);
+  }, [isAuthenticated]);
 
   const refresh = useCallback(async () => {
+    if (!isAuthenticated) return;
     const snap = await get(ref(db, "bikes"));
     const data = snap.val() as Record<string, Omit<Bike, "id">> | null;
     setBikes(data ? Object.entries(data).map(([id, b]) => ({ ...b, id })) : []);
     setLoading(false);
-  }, []);
+  }, [isAuthenticated]);
 
   const addBike = useCallback(async (bike: Omit<Bike, "id">, customId?: string): Promise<string> => {
     const bikeId = customId || generateBikeId(bikes.map(b => b.id));

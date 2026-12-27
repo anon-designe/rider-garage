@@ -23,19 +23,16 @@ import type { Garage } from "@/types/garage";
 import type { DeliveryCategory } from "@/types/delivery-category";
 import { DELIVERY_CATEGORIES } from "@/types/delivery-category";
 import { hashPassword, isHashedPassword } from "@/lib/crypto";
+import { useAuth } from "@/contexts/auth-context";
 
-/* ── seed admin on first run ────────────────────────────────────── */
-const SEED_ADMIN: Omit<User, "id"> = {
-  name: "Ahmed Hassan",
-  username: "ahmed",
-  password: "admin123",
-  email: "ahmed@ridergarage.com",
-  phone: "+964 770 123 4567",
-  role: "admin",
-};
-
-let seedAdminRequested = false;
 let seedCategoriesRequested = false;
+
+/** Strip the password hash before exposing a user record to the UI. */
+function sanitizeUser(id: string, user: Omit<User, "id">): User {
+  const safe: Omit<User, "id"> = { ...user };
+  delete safe.password;
+  return { ...safe, id };
+}
 
 /* ── helpers ── */
 function stripUndefined<T extends object>(obj: T): Partial<T> {
@@ -101,13 +98,23 @@ type ControlPanelContextValue = {
 const ControlPanelContext = createContext<ControlPanelContextValue | null>(null);
 
 export function ControlPanelProvider({ children }: { children: ReactNode }) {
+  const { isAuthenticated } = useAuth();
   const [users, setUsers] = useState<User[]>([]);
   const [garages, setGarages] = useState<Garage[]>([]);
   const [deliveryCategories, setDeliveryCategories] = useState<DeliveryCategory[]>([]);
   const [loading, setLoading] = useState(true);
 
-  /* ── Real-time listeners ── */
+  /* ── Real-time listeners (only while authenticated) ── */
   useEffect(() => {
+    if (!isAuthenticated) {
+      setUsers([]);
+      setGarages([]);
+      setDeliveryCategories([]);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
     let usersReady = false;
     let garagesReady = false;
     let deliveryCategoriesReady = false;
@@ -120,22 +127,9 @@ export function ControlPanelProvider({ children }: { children: ReactNode }) {
     const unsubUsers = onValue(usersRef, (snap) => {
       const data = snap.val() as Record<string, Omit<User, "id">> | null;
       if (data) {
-        setUsers(Object.entries(data).map(([id, u]) => ({ ...u, id })));
-      } else if (!seedAdminRequested) {
-        /* Seed admin on first run (guard against duplicate seeding from repeated null snapshots) */
-        seedAdminRequested = true;
-        const adminRef = push(ref(db, "users"));
-        const adminId = adminRef.key!;
-        void (async () => {
-          try {
-            const seededAdmin = { ...SEED_ADMIN, password: await hashPassword(SEED_ADMIN.password) };
-            await set(adminRef, seededAdmin);
-            setUsers([{ ...seededAdmin, id: adminId }]);
-          } catch (err) {
-            seedAdminRequested = false;
-            console.warn("Failed to seed admin user", err);
-          }
-        })();
+        setUsers(Object.entries(data).map(([id, u]) => sanitizeUser(id, u)));
+      } else {
+        setUsers([]);
 
         /* Seed default delivery categories on first run */
         if (!seedCategoriesRequested) {
@@ -182,9 +176,10 @@ export function ControlPanelProvider({ children }: { children: ReactNode }) {
       unsubGarages();
       unsubDeliveryCategories();
     };
-  }, []);
+  }, [isAuthenticated]);
 
   const refresh = useCallback(async () => {
+    if (!isAuthenticated) return;
     const [usersSnap, garagesSnap, categoriesSnap] = await Promise.all([
       get(ref(db, "users")),
       get(ref(db, "garages")),
@@ -195,11 +190,11 @@ export function ControlPanelProvider({ children }: { children: ReactNode }) {
     const garagesData = garagesSnap.val() as Record<string, Omit<Garage, "id">> | null;
     const categoriesData = categoriesSnap.val() as Record<string, Omit<DeliveryCategory, "id">> | null;
 
-    setUsers(usersData ? Object.entries(usersData).map(([id, u]) => ({ ...u, id })) : []);
+    setUsers(usersData ? Object.entries(usersData).map(([id, u]) => sanitizeUser(id, u)) : []);
     setGarages(garagesData ? Object.entries(garagesData).map(([id, g]) => ({ ...g, id })) : []);
     setDeliveryCategories(categoriesData ? Object.entries(categoriesData).map(([id, c]) => ({ ...c, id })) : []);
     setLoading(false);
-  }, []);
+  }, [isAuthenticated]);
 
   /* ── Users CRUD ── */
   const addUser = useCallback(async (user: Omit<User, "id">, customId?: string): Promise<string> => {

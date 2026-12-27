@@ -38,8 +38,6 @@ export function AttendanceProvider({ children }: { children: ReactNode }) {
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [recordsByDriver, setRecordsByDriver] = useState<Map<string, AttendanceRecord[]>>(new Map());
-  const [latestByDriver, setLatestByDriver] = useState<Map<string, AttendanceRecord | null>>(new Map());
 
   useEffect(() => {
     const attRef = ref(db, "attendance");
@@ -59,8 +57,8 @@ export function AttendanceProvider({ children }: { children: ReactNode }) {
     return () => unsub();
   }, []);
 
-  // Build fast indexes whenever the global records change so lookups are O(1)
-  useEffect(() => {
+  // Build fast lookup indexes whenever the global records change (derived, no extra render pass).
+  const { recordsByDriver, latestByDriver } = useMemo(() => {
     const byDriver = new Map<string, AttendanceRecord[]>();
     const latest = new Map<string, AttendanceRecord | null>();
 
@@ -78,8 +76,7 @@ export function AttendanceProvider({ children }: { children: ReactNode }) {
       latest.set(driverId, list[0] ?? null);
     }
 
-    setRecordsByDriver(byDriver);
-    setLatestByDriver(latest);
+    return { recordsByDriver: byDriver, latestByDriver: latest };
   }, [records]);
 
   const addRecord = useCallback(async (record: Omit<AttendanceRecord, "id">, customId?: string): Promise<string> => {

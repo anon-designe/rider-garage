@@ -43,35 +43,35 @@ export default function RootLayout({
   return (
     <html lang="en" className={inter.variable}>
       <body className="font-sans antialiased">
-        <ControlPanelProvider>
-          <BikesProvider>
-            <DriversProvider>
-              <AuthProvider>
+        <AuthProvider>
+          <ControlPanelProvider>
+            <BikesProvider>
+              <DriversProvider>
                 <AuthGate>
                   <NotificationsProvider>
-                  <LiveShiftsProvider>
-                    <SecurityGuard>
-                      <ToastProvider>
-                        <NotificationAudioUnlock />
-                        <FcmRegistration />
-                        <MissedNotificationsSync />
-                        <AttendanceNotificationListener />
-                        <NotificationPermissionPrompt />
-                        <SidebarProvider>
-                          <Sidebar />
-                          <ErrorBoundary>
-                            {children}
-                          </ErrorBoundary>
-                        </SidebarProvider>
-                      </ToastProvider>
-                    </SecurityGuard>
-                  </LiveShiftsProvider>
+                    <LiveShiftsProvider>
+                      <SecurityGuard>
+                        <ToastProvider>
+                          <NotificationAudioUnlock />
+                          <FcmRegistration />
+                          <MissedNotificationsSync />
+                          <AttendanceNotificationListener />
+                          <NotificationPermissionPrompt />
+                          <SidebarProvider>
+                            <Sidebar />
+                            <ErrorBoundary>
+                              {children}
+                            </ErrorBoundary>
+                          </SidebarProvider>
+                        </ToastProvider>
+                      </SecurityGuard>
+                    </LiveShiftsProvider>
                   </NotificationsProvider>
                 </AuthGate>
-              </AuthProvider>
-            </DriversProvider>
-          </BikesProvider>
-        </ControlPanelProvider>
+              </DriversProvider>
+            </BikesProvider>
+          </ControlPanelProvider>
+        </AuthProvider>
       </body>
     </html>
   );

@@ -11,10 +11,6 @@ import {
 } from "react";
 import type { User, RoleId } from "@/types/user";
 import type { CustomPermissions } from "@/types/user";
-import { hashPassword, verifyPassword, isHashedPassword } from "@/lib/crypto";
-import { ref, update } from "firebase/database";
-import { db } from "@/lib/firebase";
-import { recordFailedAttempt, recordSuccessfulLogin, getRemainingLockoutTime } from "@/lib/rate-limiter";
 import { setLastActiveTime } from "@/lib/notification-last-active";
 
 /* ── Permission matrix ─────────────────────────────────────────────────
@@ -87,7 +83,7 @@ export type AuthContextValue = {
   user: User | null;
   permissions: Permissions;
   /** Returns null on success, error string on failure */
-  login: (username: string, password: string, allUsers: User[], rememberMe?: boolean) => Promise<string | null>;
+  login: (username: string, password: string, rememberMe?: boolean) => Promise<string | null>;
   logout: () => void;
   isAuthenticated: boolean;
   isLoading: boolean;
@@ -112,29 +108,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Load user from storage on mount (check localStorage first, then sessionStorage)
+  // Restore the HttpOnly session cookie from the server on mount.
   useEffect(() => {
-    const raw = localStorage.getItem("rider-garage-user") || sessionStorage.getItem("rider-garage-user");
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw);
-        const savedAt = parsed.__savedAt as number | undefined;
-        const maxAge = 24 * 60 * 60 * 1000; // 24 hours
-        if (savedAt && Date.now() - savedAt > maxAge) {
-          // Session expired
-          localStorage.removeItem("rider-garage-user");
-          sessionStorage.removeItem("rider-garage-user");
-        } else {
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
-          const { __savedAt: _savedAt, ...userData } = parsed;
-          setUser(userData as User);
-        }
-      } catch {
-        localStorage.removeItem("rider-garage-user");
-        sessionStorage.removeItem("rider-garage-user");
-      }
+    let active = true;
+    // Clear any legacy localStorage/sessionStorage sessions from older builds.
+    try {
+      localStorage.removeItem("rider-garage-user");
+      sessionStorage.removeItem("rider-garage-user");
+    } catch {
+      // Storage may be unavailable.
     }
-    setIsLoading(false);
+
+    (async () => {
+      try {
+        const response = await fetch("/api/web-auth/session", {
+          method: "GET",
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        if (!response.ok) {
+          if (active) setUser(null);
+          return;
+        }
+        const data = (await response.json()) as { success?: boolean; user?: User };
+        if (active) setUser(data.success && data.user ? data.user : null);
+      } catch {
+        if (active) setUser(null);
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const permissions = useMemo<Permissions>(() => {
@@ -156,68 +163,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user]);
 
   const login = useCallback(
-    async (username: string, password: string, allUsers: User[], rememberMe = false): Promise<string | null> => {
-      // Check rate limiting first
-      const lockoutTime = getRemainingLockoutTime();
-      if (lockoutTime !== null) {
-        const minutes = Math.floor(lockoutTime / 60000);
-        const seconds = Math.floor((lockoutTime % 60000) / 1000);
-        return `Too many failed attempts. Please try again in ${minutes}m ${seconds}s.`;
-      }
-
-      const found = allUsers.find(
-        (u) => u.username.toLowerCase() === username.trim().toLowerCase()
-      );
-      if (!found) {
-        recordFailedAttempt();
-        return "No account found with this username.";
-      }
-      
-      // Check password - support both hashed and plain text for migration
-      let passwordValid = false;
-      const storedAsHash = isHashedPassword(found.password);
-      if (storedAsHash) {
-        passwordValid = await verifyPassword(password, found.password);
-      } else {
-        // Legacy plain text comparison
-        passwordValid = password === found.password;
-      }
-      
-      if (!passwordValid) {
-        const result = recordFailedAttempt();
-        if (result.locked) {
-          const minutes = Math.floor((result.remainingTime || 0) / 60000);
-          const seconds = Math.floor(((result.remainingTime || 0) % 60000) / 1000);
-          return `Too many failed attempts. Account locked for ${minutes}m ${seconds}s.`;
-        }
-        return "Incorrect password.";
-      }
-      
-      // Successful login - clear rate limiting
-      recordSuccessfulLogin();
-
-      // Transparently migrate legacy plain-text passwords to salted hashes.
-      let sessionUser = found;
-      if (!storedAsHash) {
+    async (username: string, password: string, rememberMe = false): Promise<string | null> => {
+      try {
+        const response = await fetch("/api/web-auth/login", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: username.trim(), password, rememberMe }),
+        });
+        let data: { success?: boolean; message?: string; user?: User } = {};
         try {
-          const migratedPassword = await hashPassword(password);
-          sessionUser = { ...found, password: migratedPassword };
-          void update(ref(db, `users/${found.id}`), { password: migratedPassword }).catch(() => {});
+          data = (await response.json()) as typeof data;
         } catch {
-          // Keep the legacy record working if hashing/storage fails.
+          // Non-JSON response (e.g. proxy error).
         }
+        if (!response.ok || !data.success || !data.user) {
+          return data.message || "Sign in failed. Please try again.";
+        }
+        setUser(data.user);
+        return null;
+      } catch {
+        return "Cannot reach the server. Check your connection and try again.";
       }
-
-      setUser(sessionUser);
-      // Save to localStorage if rememberMe, otherwise sessionStorage
-      // Remove password before persisting & add timestamp for expiry
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { password: _, ...safeUser } = sessionUser;
-      const storage = rememberMe ? localStorage : sessionStorage;
-      storage.setItem("rider-garage-user", JSON.stringify({ ...safeUser, __savedAt: Date.now() }));
-      return null;
     },
-    []
+    [],
   );
 
   const logout = useCallback(() => {
@@ -227,8 +196,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       return null;
     });
-    localStorage.removeItem("rider-garage-user");
-    sessionStorage.removeItem("rider-garage-user");
+    void fetch("/api/web-auth/logout", {
+      method: "POST",
+      credentials: "same-origin",
+      keepalive: true,
+    }).catch(() => undefined);
   }, []);
 
   const value = useMemo<AuthContextValue>(

@@ -10,6 +10,7 @@ import {
 } from "react";
 import { ref, onValue, set, update, remove, get } from "firebase/database";
 import { db } from "@/lib/firebase";
+import { useAuth } from "@/contexts/auth-context";
 import type { Driver } from "@/types/driver";
 
 function stripUndefined<T extends object>(obj: T): Partial<T> {
@@ -43,10 +44,17 @@ type DriversContextValue = {
 const DriversContext = createContext<DriversContextValue | null>(null);
 
 export function DriversProvider({ children }: { children: ReactNode }) {
+  const { isAuthenticated } = useAuth();
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!isAuthenticated) {
+      setDrivers([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
     const driversRef = ref(db, "drivers");
     const unsub = onValue(driversRef, (snap) => {
       const data = snap.val() as Record<string, Omit<Driver, "id">> | null;
@@ -54,14 +62,15 @@ export function DriversProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     });
     return () => unsub();
-  }, []);
+  }, [isAuthenticated]);
 
   const refresh = useCallback(async () => {
+    if (!isAuthenticated) return;
     const snap = await get(ref(db, "drivers"));
     const data = snap.val() as Record<string, Omit<Driver, "id">> | null;
     setDrivers(data ? Object.entries(data).map(([id, d]) => ({ ...d, id })) : []);
     setLoading(false);
-  }, []);
+  }, [isAuthenticated]);
 
   const addDriver = useCallback(async (driver: Omit<Driver, "id">, customId?: string): Promise<string> => {
     const driverId = customId || generateDriverId(drivers.map(d => d.id));
